@@ -449,7 +449,7 @@ function renderToday(){
       <button data-log="mood">${IC.mood}${e.mood||'Nálada'}</button>
       <button data-log="sex">${e.sex?HEART(e.prot!=='Nechráněný',true):IC.heart}${e.sex?(e.prot==='Nechráněný'?'Nechráněný':'Chráněný'):'Intimita'}</button>
     </div>`;
-  if(cs&&cs.type==='pill')h+=`<label class="card pad" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span><b style="font-size:15px;font-weight:600;display:block">Dnešní tableta</b><span class="tiny">${e.pill?'vzatá, výborně':`připomínka v ${esc(cs.time||'21:00')}`}</span></span><span class="tg"><input type="checkbox" id="pillT" ${e.pill?'checked':''}><span></span></span></label>`;
+  if(cs&&isPill(cs.type))h+=`<label class="card pad" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span><b style="font-size:15px;font-weight:600;display:block">Dnešní tableta</b><span class="tiny">${e.pill?'vzatá, výborně':`připomínka v ${esc(cs.time||'21:00')}`}</span></span><span class="tg"><input type="checkbox" id="pillT" ${e.pill?'checked':''}><span></span></span></label>`;
   h+=contraCard();
   // zpoždění – klidná nabídka testu
   const recentTest=Object.keys(S.days).some(k=>k>=addD(t,-10)&&S.days[k].test);
@@ -673,8 +673,9 @@ function contraCard(){const n=contraNext();if(!n||n.dd>3)return '';
   return `<div class="card pad" style="display:flex;align-items:center;gap:12px"><span class="gyn"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3.5"/></svg></span></span><span><b style="font-size:15px;font-weight:600;display:block">${n.l}</b><span class="tiny">${n.dd===0?'dnes':inDays(n.dd)}${S.settings.contra.time?' v '+esc(S.settings.contra.time):''}</span></span></div>`;}
 function contraIcs(){
   const c=S.settings.contra,plain=S.settings.plain,tm=(c.time||'21:00').replace(':','')+'00',evs=[];
-  const ev=(date,title)=>['BEGIN:VEVENT',`UID:${uid()}`,`DTSTAMP:${icsD(today())}T000000Z`,`DTSTART:${icsD(date)}T${tm}`,'DURATION:PT10M',c.type==='pill'?'RRULE:FREQ=DAILY':'RRULE:FREQ=DAILY;INTERVAL=28',`SUMMARY:${plain?'Připomínka':title}`,...alarm('PT0M',plain?'Připomínka':title),'END:VEVENT'];
-  if(c.type==='pill')evs.push(...ev(today(),'Tableta'));
+  const ev=(date,title)=>['BEGIN:VEVENT',`UID:${uid()}`,`DTSTAMP:${icsD(today())}T000000Z`,`DTSTART:${icsD(date)}T${tm}`,'DURATION:PT10M',isPill(c.type)?'RRULE:FREQ=DAILY':'RRULE:FREQ=DAILY;INTERVAL=28',`SUMMARY:${plain?'Připomínka':title}`,...alarm('PT0M',plain?'Připomínka':title),'END:VEVENT'];
+  if(isPill(c.type))evs.push(...ev(today(),'Tableta'));
+  else if(!CEV[c.type])return toast('Pro tuhle metodu připomínky nejsou potřeba.');
   else{if(!c.start)return toast('Nejdřív zadej datum začátku.');for(const [d,l] of CEV[c.type])evs.push(...ev(addD(c.start,d),l));}
   shareFile('antikoncepce.ics',icsWrap(evs),'text/calendar');
 }
@@ -688,12 +689,26 @@ function summaryData(opt){
   const sym=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8);
   const notes=Object.keys(S.days).filter(k=>k>=addD(t,-92)&&S.days[k].note).sort().map(k=>[k,S.days[k].note]);
   const sx=Object.keys(S.days).filter(k=>k>=addD(t,-92)&&S.days[k].sex),unp=sx.filter(k=>S.days[k].prot==='Nechráněný').length;
-  const ct={none:'žádná',pill:'tablety',ring:'vaginální kroužek',patch:'náplast'}[s.contra.type];
+  const ct=s.contra.type==='none'?'žádná':ctName(s.contra.type).toLowerCase()+(s.contra.name?` (${s.contra.name})`:'')+(s.contra.since?` od ${s.contra.since}`:'');
   const N=M.last?nowState():null;
   const pgl=isPreg()?(()=>{const P=pregInfo();return [['Těhotenství',`${P.week}. týden (${P.wk}+${P.d})`],['Termín porodu',fFull(P.due)],['První den poslední menstruace',fFull(S.settings.preg.lmp)]];})():[];
   const lines=[...pgl,['Poslední menstruace',M.last?fFull(M.last):'–'],['Den cyklu dnes',N?String(N.day):'–'],['Očekávaná další',N?fFull(N.next):'–'],['Průměrná délka cyklu',avg?`${avg} dní (${Math.min(...L)}–${Math.max(...L)})`:`${s.cycleLen} dní (nastaveno)`],['Délka menstruace',`${M.per} dní`],['Antikoncepce',ct],['Poslední kontrola',g.last?fFull(g.last):'–']];
   const FL2=['–','slabé','střední','silné'];
-  let html=`<h1>Souhrn cyklu</h1><p class="m">Vytvořeno ${fFull(t)} v aplikaci Luteo</p><h2>Přehled</h2><table>${lines.map(([a,b])=>`<tr><th>${a}</th><td>${esc(b)}</td></tr>`).join('')}</table>
+  const A=an(),gp=gpOf(A),anl=[];
+  if(opt.anam!==false){
+    if(A.menarche)anl.push(['Menarche',`${A.menarche} let`]);
+    const cyc=[`${M.cyc}/${M.per} dní`,A.reg,A.pain?'bolestivost '+A.pain:'',A.flowI?'krvácení '+A.flowI:''].filter(Boolean).join(', ');anl.push(['Cyklus',cyc]);
+    anl.push(['Gravidita / parita',`G${gp.G} P${gp.P}`+([gp.sc?`S.C. ${gp.sc}×`:'',gp.abs?`abortus ${gp.abs}×`:'',gp.upt?`UPT ${gp.upt}×`:'',gp.eug?`EUG ${gp.eug}×`:''].filter(Boolean).length?' ('+[gp.sc?`S.C. ${gp.sc}×`:'',gp.abs?`abortus ${gp.abs}×`:'',gp.upt?`UPT ${gp.upt}×`:'',gp.eug?`EUG ${gp.eug}×`:''].filter(Boolean).join(', ')+')':'')]);
+    if(A.preg.length)anl.push(['Průběh',[...A.preg].sort((a,b)=>(a.y||0)-(b.y||0)).map(x=>`${x.y||'?'} ${({spont:'porod vaginální',vex:'porod kleště/VEX',sc:'císařský řez',abs:'samovolný potrat',upt:'UPT',eug:'mimoděložní těhotenství'})[x.o]||''}${x.w?' ('+x.w+'. t.)':''}${x.n?' – '+x.n:''}`).join('; ')]);
+    const gd=Object.keys(A.gdx).concat(A.gdxo?[A.gdxo]:[]);if(gd.length)anl.push(['Gynekologická onemocnění',gd.join(', ')]);
+    if(A.ops)anl.push(['Operace',A.ops]);
+    if(A.cytd||A.cytr)anl.push(['Cytologie',[A.cytd?fFull(A.cytd):'',A.cytr].filter(Boolean).join(' – ')]);
+    if(A.hpv)anl.push(['Očkování HPV',A.hpv]);if(A.brd)anl.push(['Vyšetření prsů',fFull(A.brd)]);
+    if(A.alg)anl.push(['Alergie',A.alg]);if(A.meds)anl.push(['Léky',A.meds]);if(A.chron)anl.push(['Onemocnění',A.chron]);
+    if(A.blood)anl.push(['Krevní skupina',A.blood]);if(A.height)anl.push(['Výška',A.height+' cm']);if(A.smoke)anl.push(['Kouření',A.smoke]);
+    if(A.fam)anl.push(['RA – ca prsu/ovarií',A.fam+(A.famn?' – '+A.famn:'')]);
+  }
+  let html=`<h1>Souhrn cyklu</h1><p class="m">Vytvořeno ${fFull(t)} v aplikaci Luteo</p>${anl.length?`<h2>Anamnéza</h2><table>${anl.map(([a,b])=>`<tr><th>${a}</th><td>${esc(b)}</td></tr>`).join('')}</table>`:''}<h2>Přehled</h2><table>${lines.map(([a,b])=>`<tr><th>${a}</th><td>${esc(b)}</td></tr>`).join('')}</table>
     <h2>Posledních ${rows.length} cyklů</h2><table><tr><th>Začátek</th><th>Délka cyklu</th><th>Menstruace</th><th>Nejsilnější krvácení</th></tr>${rows.map(r=>`<tr><td>${fFull(r.a)}</td><td>${r.len?r.len+' dní':'probíhá'}</td><td>${r.pl?r.pl+' dní':'–'}</td><td>${FL2[r.mx]}</td></tr>`).join('')}</table>
     ${sym.length?`<h2>Nejčastější příznaky</h2><table>${sym.map(([x,c])=>`<tr><td>${x}</td><td>${c}× zapsáno</td></tr>`).join('')}</table>`:''}
     ${opt.notes&&notes.length?`<h2>Poznámky (poslední 3 měsíce)</h2><table>${notes.map(([k,n])=>`<tr><td style="white-space:nowrap">${fShort(k)}</td><td>${esc(n)}</td></tr>`).join('')}</table>`:''}
@@ -702,19 +717,20 @@ function summaryData(opt){
       ${labs.length?`<h2>Výsledky vyšetření</h2><table>${labs.map(([k,n])=>`<tr><td>${n}</td><td>${esc(g.labs[k].v)}${g.labs[k].date?' ('+fShort(g.labs[k].date)+')':''}</td></tr>`).join('')}</table>`:''}
       ${dx.length?`<h2>Diagnózy a komplikace</h2><p>${dx.map(esc).join(', ')}</p>`:''}`;})():''}
     ${opt.sex?`<h2>Intimita (poslední 3 měsíce)</h2><p>${sx.length}× celkem, z toho nechráněně ${unp}×</p>`:''}`;
-  let text=`Souhrn cyklu (${fFull(t)})\n`+lines.map(([a,b])=>`${a}: ${b}`).join('\n')+`\n\nCykly:\n`+rows.map(r=>`${fFull(r.a)} – ${r.len?r.len+' dní':'probíhá'}, menstruace ${r.pl||'–'} dní`).join('\n');
+  let text=`Souhrn cyklu (${fFull(t)})\n`+(anl.length?'Anamnéza:\n'+anl.map(([a,b])=>`${a}: ${b}`).join('\n')+'\n\n':'')+lines.map(([a,b])=>`${a}: ${b}`).join('\n')+`\n\nCykly:\n`+rows.map(r=>`${fFull(r.a)} – ${r.len?r.len+' dní':'probíhá'}, menstruace ${r.pl||'–'} dní`).join('\n');
   if(sym.length)text+=`\n\nPříznaky: `+sym.map(([x,c])=>`${x} (${c}×)`).join(', ');
   if(opt.notes&&notes.length)text+=`\n\nPoznámky:\n`+notes.map(([k,n])=>`${fShort(k)} ${n}`).join('\n');
   if(opt.sex)text+=`\n\nIntimita za 3 měsíce: ${sx.length}×, nechráněně ${unp}×`;
   return{html,text};
 }
 function openSummary(){
-  const opt={notes:true,sex:false};
+  const opt={notes:true,sex:false,anam:true};
   sheet(`<h3>Souhrn pro gynekologa</h3><p class="sub">Ukaž v ordinaci nebo ulož jako PDF.</p>
-    <div class="rows" style="margin-top:14px">${tgRow('so1','Zahrnout poznámky',true)}${tgRow('so2','Zahrnout intimitu',false)}</div>
+    <div class="rows" style="margin-top:14px">${tgRow('so0','Zahrnout anamnézu',true)}${tgRow('so1','Zahrnout poznámky',true)}${tgRow('so2','Zahrnout intimitu',false)}</div>
     <div class="card pad" id="sumPrev" style="margin-top:12px;font-size:13px;line-height:1.5;max-height:42vh;overflow:auto"></div>
     <div style="display:flex;gap:8px;margin-top:14px"><button class="btn ghost" data-txt>Sdílet text</button><button class="btn" data-pdf>Tisk / PDF</button></div>`,(sh,close)=>{
     const draw=()=>{const d=summaryData(opt);sh.querySelector('#sumPrev').innerHTML=d.html.replace(/<h1>/,'<h1 style="font-size:18px;margin:0">').replace(/<h2>/g,'<h2 style="font-size:14px;margin:14px 0 4px">').replace(/<table>/g,'<table style="width:100%;border-collapse:collapse">').replace(/<t([hd])>/g,'<t$1 style="text-align:left;padding:3px 6px 3px 0;border-bottom:1px solid var(--line);font-weight:400">');};
+    sh.querySelector('#so0').onchange=e=>{opt.anam=e.target.checked;draw();};
     sh.querySelector('#so1').onchange=e=>{opt.notes=e.target.checked;draw();};
     sh.querySelector('#so2').onchange=e=>{opt.sex=e.target.checked;draw();};
     sh.querySelector('[data-pdf]').onclick=()=>{$('print').innerHTML=summaryData(opt).html;$('print').hidden=false;setTimeout(()=>{window.print();},50);};
@@ -832,17 +848,48 @@ function initPartner(){
   return false;
 }
 /* ── NASTAVENÍ ────────────────────────────────────── */
-let setPage=null;
 function tgRow(id,label,on,hint=''){return `<label class="row"><span class="t"><b>${label}</b>${hint?`<span>${hint}</span>`:''}</span><span class="tg"><input type="checkbox" id="${id}" ${on?'checked':''}><span></span></span></label>`;}
 function stRow(key,label,val,hint=''){return `<div class="row"><span class="t"><b>${label}</b>${hint?`<span>${hint}</span>`:''}</span><span class="stp"><button data-st="${key}" data-d="-1" aria-label="Ubrat">−</button><b>${val} dní</b><button data-st="${key}" data-d="1" aria-label="Přidat">+</button></span></div>`;}
 function dateRow(id,label,val,hint='',ph='Zadat'){return `<div class="row"><span class="t"><b>${label}</b>${hint?`<span>${hint}</span>`:''}</span><span class="datebtn">${val?fFull(val):ph}<input type="date" id="${id}" value="${val||''}" aria-label="${label}"></span></div>`;}
+let setPage=null;
+const CT=[['none','Nic'],['pill','Kombinovaná tableta'],['mini','Progestinová tableta'],['ring','Vaginální kroužek'],['patch','Náplast'],['iudh','Hormonální tělísko'],['iudc','Měděné tělísko'],['impl','Implantát'],['inj','Injekce'],['cond','Kondom'],['other','Jiná']];
+const ctName=k=>(CT.find(x=>x[0]===k)||['','–'])[1];
+const isPill=k=>k==='pill'||k==='mini';
+const SI2={
+  cycle:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="1.6" fill="currentColor"/><circle cx="20" cy="12" r="1.6" fill="currentColor"/>',
+  preg:'<path d="M12 21v-8"/><path d="M12 13c-3.5 0-6-2.5-6-6 3.5 0 6 2.5 6 6zM12 13c3.5 0 6-2.5 6-6-3.5 0-6 2.5-6 6z"/>',
+  anam:'<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+  gyn:'<path d="M6 3.5v5a4 4 0 0 0 8 0v-5"/><path d="M10 12.5v2a4.5 4.5 0 0 0 9 0v-2"/><circle cx="19" cy="10.5" r="2"/>',
+  contra:'<rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="m9.2 7.8 5.6 8.4"/>',
+  remind:'<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+  share:'<circle cx="7" cy="12" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="m9.2 10.8 5.6-3.4M9.2 13.2l5.6 3.4"/>',
+  look:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17z" fill="currentColor"/><circle cx="12" cy="12" r="8.5"/>',
+  data:'<ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/>'};
+const SETP={cycle:'Můj cyklus',preg:'Těhotenství',anam:'Moje anamnéza',gyn:'Gynekolog',contra:'Antikoncepce',remind:'Připomínky',share:'Sdílení',look:'Vzhled a soukromí',data:'Data a zálohy'};
+const OUT=[['spont','Porod vaginální'],['vex','Porod – kleště / VEX'],['sc','Císařský řez'],['abs','Samovolný potrat'],['upt','UPT (interrupce)'],['eug','Mimoděložní těhotenství']];
+const GDX=['Endometrióza','Myomy','PCOS','Cysty na vaječnících','Opakované záněty','Neplodnost'];
+const an=()=>{const s=S.settings;s.anam=s.anam||{};s.anam.preg=s.anam.preg||[];s.anam.gdx=s.anam.gdx||{};return s.anam;};
+function gpOf(A){const L=A.preg,cur=isPreg()?1:0,births=L.filter(x=>['spont','vex','sc'].includes(x.o)).length;return{G:L.length+cur,P:births,sc:L.filter(x=>x.o==='sc').length,abs:L.filter(x=>x.o==='abs').length,upt:L.filter(x=>x.o==='upt').length,eug:L.filter(x=>x.o==='eug').length};}
+const segRow=(k,label,opts,val)=>`<div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><span class="t"><b>${label}</b></span><div class="seg">${opts.map(o=>`<button class="${val===o?'on':''}" data-an="${k}" data-o="${o}">${o}</button>`).join('')}</div></div>`;
+const txtRow=(k,label,val,ph='',type='text',mode='')=>`<label class="row" style="flex-direction:column;align-items:stretch;gap:6px"><span class="t"><b>${label}</b></span><input class="inp" data-at="${k}" type="${type}" ${mode?`inputmode="${mode}"`:''} placeholder="${ph}" value="${esc(val||'')}"></label>`;
 function renderSet(){
-  const V=$('v-set'),s=S.settings,M=model(),g=s.gyn,gn=gynNext();
-  const PG=isPreg(),MD={cycle:'Sleduji cyklus',ttc:'Snažíme se o miminko',preg:'Jsem těhotná'}[s.mode];
-  let h=`${SPRIG()}<div class="hdr"><div><small>Nastavení</small><h1>${PG?'Moje těhotenství':'Můj cyklus'}</h1></div></div><div class="wrap">
-    <p class="sec-t">Co teď sleduješ</p><div class="rows"><button class="row" id="modeb"><span class="t"><b>${MD}</b><span>změnit režim aplikace</span></span>${IC.chev}</button></div>
-    ${PG?`<p class="sec-t">Těhotenství</p><div class="rows">${dateRow('plmp','První den poslední menstruace',s.preg.lmp,'od něj se počítají týdny')}${dateRow('pdue','Termín porodu',s.preg.due||addD(s.preg.lmp,280),s.preg.due?'upraveno podle ultrazvuku':'spočítáno, můžeš upravit')}<button class="row danger" id="pend">Ukončit těhotenský režim</button></div>`:''}`;
-  h+=`${!PG?`<p class="sec-t">Délky</p><div class="rows">
+  const V=$('v-set'),s=S.settings,M=model(),g=s.gyn,gn=gynNext(),PG=isPreg();
+  const MD={cycle:'Sleduji cyklus',ttc:'Snažíme se o miminko',preg:'Jsem těhotná'}[s.mode];
+  if(setPage&&(setPage==='cycle'&&PG||setPage==='preg'&&!PG||setPage==='contra'&&PG))setPage=null;
+  if(!setPage){
+    const A=an(),gp=gpOf(A);
+    const sum={cycle:`cyklus ${M.cyc} dní · menstruace ${M.per} dní`,preg:PG?`${pregInfo().week}. týden · termín ${fShort(s.preg.due||addD(s.preg.lmp,280))}`:'',anam:A.menarche||A.preg.length?`G${gp.G} P${gp.P}${A.menarche?` · menarche ${A.menarche} let`:''}`:'menarche, těhotenství, antikoncepce…',gyn:gn?`kontrola ${fFull(gn)}`:'poslední kontrola, kontakt',contra:ctName(s.contra.type),remind:s.plain?'diskrétní texty zapnuté':'texty s podrobnostmi',share:'souhrn pro lékaře, partner',look:{auto:'podle telefonu',light:'světlý',dark:'tmavý'}[s.theme]+(s.pin?' · zámek PINem':''),data:s.lastBackup?`záloha ${fShort(s.lastBackup)}`:'zatím bez zálohy'};
+    const keys=['cycle','preg','anam','gyn','contra','remind','share','look','data'].filter(k=>k==='preg'?PG:k==='cycle'||k==='contra'?!PG:true);
+    V.innerHTML=`${SPRIG()}<div class="hdr"><div><small>Luteo</small><h1>Nastavení</h1></div></div><div class="wrap" style="margin-top:14px">
+      <button class="card pad" id="modeb" style="display:flex;align-items:center;gap:14px;width:100%;text-align:left"><span class="mode" style="padding:0;border:0;width:auto;background:none"><span class="ic2" style="width:46px;height:46px">${s.mode==='preg'?STAGE('bud',36):FL(s.mode==='ttc'?'ov':'per').replace('class="fd"','width="26" height="26"')}</span></span><span style="flex:1"><span class="tiny" style="display:block">Co teď sleduješ</span><b style="font-size:16px;font-weight:600">${MD}</b></span>${IC.chev}</button>
+      <div class="rows" style="margin-top:12px">${keys.map(k=>`<button class="row" data-p="${k}"><span style="width:36px;height:36px;border-radius:11px;background:var(--soft);display:grid;place-items:center;flex:none;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24" style="width:19px;height:19px">${SI2[k]}</svg></span><span class="t" style="flex:1"><b>${SETP[k]}</b><span>${esc(sum[k])}</span></span>${IC.chev}</button>`).join('')}</div>
+      <p class="tiny" style="text-align:center;margin:22px 0 6px;line-height:1.5">Luteo ukládá všechno jen v&nbsp;tomto telefonu.<br>Předpovědi jsou orientační a&nbsp;nejsou antikoncepce.</p></div>${MEAD()}`;
+    $('modeb').onclick=()=>openMode();
+    V.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{setPage=b.dataset.p;renderSet();V.scrollTop=0;});
+    return;
+  }
+  let h=`<div class="hdr" style="justify-content:flex-start"><button class="rb" id="sback" aria-label="Zpět do nastavení">${IC.prev}</button><div><small>Nastavení</small><h1>${SETP[setPage]}</h1></div></div><div class="wrap" style="margin-top:6px">`;
+  if(setPage==='cycle')h+=`<p class="sec-t">Délky</p><div class="rows">
     ${dateRow('lsd','Poslední menstruace začala',M.last||s.lastStart,'od tohoto dne se počítá cyklus')}
     ${stRow('cycleLen','Délka cyklu',s.cycleLen,s.learn&&M.cyc!==s.cycleLen?`podle záznamů teď ${M.cyc} dní`:'')}
     ${stRow('periodLen','Délka menstruace',s.periodLen,s.learn&&M.per!==s.periodLen?`podle záznamů teď ${M.per} dní`:'')}
@@ -850,70 +897,107 @@ function renderSet(){
     <p class="sec-t">Předpovědi</p><div class="rows">
     ${tgRow('lrn','Učit se z mých záznamů',s.learn,'upraví délky podle posledních 6 cyklů')}
     ${tgRow('shf','Ukazovat plodné dny',s.showFertile)}
-    ${tgRow('shi','Ukazovat intimitu',s.showIntim,'v kalendáři a přehledu')}</div>
-`:''}
-    <p class="sec-t">Gynekolog</p><div class="rows">
+    ${tgRow('shi','Ukazovat intimitu',s.showIntim,'v kalendáři a přehledu')}</div>`;
+  if(setPage==='preg')h+=`<div class="rows" style="margin-top:12px">${dateRow('plmp','První den poslední menstruace',s.preg.lmp,'od něj se počítají týdny')}${dateRow('pdue','Termín porodu',s.preg.due||addD(s.preg.lmp,280),s.preg.due?'upraveno podle ultrazvuku':'spočítáno, můžeš upravit')}</div>
+    <div class="rows" style="margin-top:12px"><button class="row danger" id="pend">Ukončit těhotenský režim</button></div>`;
+  if(setPage==='gyn')h+=`<div class="rows" style="margin-top:12px">
     ${dateRow('gl','Poslední kontrola',g.last,'',`Zadat`)}
     <div class="row"><span class="t"><b>Chodím</b></span><div class="seg" style="flex:none;max-width:230px">${[[6,'po 6 měsících'],[12,'jednou za rok']].map(([m,l])=>`<button class="${g.months===m?'on':''}" data-gm="${m}">${l}</button>`).join('')}</div></div>
     ${dateRow('gn','Příští kontrola',gn,g.next?'objednaný termín':gn?'spočítáno z poslední kontroly':'',`Zadat`)}
-    <button class="row" id="gdocb"><span class="t"><b>Můj gynekolog</b><span>${g.doc&&(g.doc.name||g.doc.clinic)?esc(g.doc.name||g.doc.clinic):'jméno, adresa, telefon, e-mail'}</span></span>${IC.chev}</button>
-    ${tgRow('gr','Upozorňovat týden předem',g.remind,'každý den v aplikaci')}
-    <button class="row" id="gics" ${gn?'':'disabled style="opacity:.45"'}><span class="t"><b>Přidat do kalendáře telefonu</b><span>sedm denních připomínek před kontrolou</span></span>${IC.chev}</button></div>
-    ${!PG?`<p class="sec-t">Antikoncepce</p><div class="rows">
-    <div class="row" style="flex-direction:column;align-items:stretch"><span class="t"><b>Používám</b></span><div class="seg">${[['none','Nic'],['pill','Tablety'],['ring','Kroužek'],['patch','Náplast']].map(([v,l])=>`<button class="${s.contra.type===v?'on':''}" data-ct="${v}">${l}</button>`).join('')}</div></div>
-    ${s.contra.type!=='none'?`<div class="row"><span class="t"><b>Čas připomínky</b></span><span class="datebtn">${esc(s.contra.time||'21:00')}<input type="time" id="ctime" value="${esc(s.contra.time||'21:00')}" aria-label="Čas připomínky"></span></div>`:''}
-    ${s.contra.type==='ring'||s.contra.type==='patch'?dateRow('cstart',s.contra.type==='ring'?'Kroužek zaveden':'První náplast',s.contra.start,'začátek 28denního cyklu'):''}
-    ${s.contra.type!=='none'?`<button class="row" id="cics"><span class="t"><b>Přidat do kalendáře telefonu</b><span>${s.contra.type==='pill'?'každý den v nastavený čas':s.contra.type==='ring'?'vyjmutí a nový kroužek':'výměny náplasti a pauza'}</span></span>${IC.chev}</button>`:''}</div>
-`:''}
-    <p class="sec-t">Sdílení</p><div class="rows">
-    <button class="row" id="sumb"><span class="t"><b>Souhrn pro gynekologa</b><span>cykly, příznaky a poznámky k vytištění</span></span>${IC.chev}</button>
-    <button class="row" id="parb"><span class="t"><b>Sdílet s partnerem</b><span>jen to, co sama vybereš</span></span>${IC.chev}</button></div>
-    ${!PG?`<p class="sec-t">Připomínky menstruace</p><div class="rows">
-    ${tgRow('plain','Diskrétní text',s.plain,'v kalendáři jen „Připomínka“')}
-    <button class="row" id="pics" ${M.last?'':'disabled style="opacity:.45"'}><span class="t"><b>Přidat do kalendáře telefonu</b><span>další 3 menstruace, upozornění 2 dny předem</span></span>${IC.chev}</button></div>
-`:''}
-    <p class="sec-t">Vzhled a soukromí</p><div class="rows">
-    <div class="row"><span class="t"><b>Motiv</b></span><div class="seg" style="flex:none">${[['auto','Podle telefonu'],['light','Světlý'],['dark','Tmavý']].map(([v,l])=>`<button class="${s.theme===v?'on':''}" data-th="${v}">${l}</button>`).join('')}</div></div>
-    <div class="row"><span class="t"><b>Květiny</b></span><div class="seg" style="flex:none">${[['meadow','Luční kvítí'],['none','Bez květin']].map(([v,l])=>`<button class="${s.flowers===v?'on':''}" data-fl="${v}">${l}</button>`).join('')}</div></div>
-    <button class="row" id="pinb"><span class="t"><b>Zámek aplikace</b><span>${s.pin?'PIN je nastavený':'vypnuto'}</span></span><span class="tiny" style="display:flex;align-items:center;gap:6px">${s.pin?'Změnit':'Nastavit PIN'}${IC.chev}</span></button>
-    ${s.pin?'<button class="row danger" id="pinoff">Vypnout zámek</button>':''}</div>
-    <p class="sec-t">Data</p><div class="rows">
-    <button class="row" id="bak"><span class="t"><b>Zálohovat do souboru</b><span>všechny záznamy a nastavení</span></span>${IC.chev}</button>
-    <button class="row" id="rst"><span class="t"><b>Obnovit ze zálohy</b><span>nahradí data v tomto telefonu</span></span>${IC.chev}</button>
-    <button class="row danger" id="wipe">Smazat všechna data</button></div>
-    <input type="file" id="file" accept=".json,application/json" hidden>
-    <p class="tiny" style="text-align:center;margin:22px 0 6px;line-height:1.5">Luteo ukládá všechno jen v&nbsp;tomto telefonu.<br>Předpovědi jsou orientační a&nbsp;nejsou antikoncepce.</p></div>${MEAD()}`;
+    ${tgRow('gr','Upozorňovat týden předem',g.remind,'každý den v aplikaci')}</div>
+    <div class="rows" style="margin-top:12px"><button class="row" id="gdocb"><span class="t"><b>Můj gynekolog</b><span>${g.doc&&(g.doc.name||g.doc.clinic)?esc(g.doc.name||g.doc.clinic):'jméno, adresa, telefon, e-mail'}</span></span>${IC.chev}</button>
+    <button class="row" id="gics" ${gn?'':'disabled style="opacity:.45"'}><span class="t"><b>Přidat do kalendáře telefonu</b><span>sedm denních připomínek před kontrolou</span></span>${IC.chev}</button></div>`;
+  if(setPage==='contra'){const c=s.contra;h+=`<p class="sec-t">Co používám</p><div class="card pad"><div class="chips">${CT.map(([v,l])=>`<button class="pill ${c.type===v?'on':''}" data-ct="${v}" aria-pressed="${c.type===v}">${l}</button>`).join('')}</div></div>
+    ${c.type!=='none'?`<div class="rows" style="margin-top:12px">${txtRow('cname','Přípravek',c.name,'název, např. z krabičky')}${txtRow('csince','Používám od roku',c.since,'např. 2021','text','numeric')}</div>`:''}
+    ${['pill','mini','ring','patch'].includes(c.type)?`<p class="sec-t">Připomínky</p><div class="rows"><div class="row"><span class="t"><b>Čas připomínky</b></span><span class="datebtn">${esc(c.time||'21:00')}<input type="time" id="ctime" value="${esc(c.time||'21:00')}" aria-label="Čas připomínky"></span></div>
+    ${c.type==='ring'||c.type==='patch'?dateRow('cstart',c.type==='ring'?'Kroužek zaveden':'První náplast',c.start,'začátek 28denního cyklu'):''}
+    <button class="row" id="cics"><span class="t"><b>Přidat do kalendáře telefonu</b><span>${isPill(c.type)?'každý den v nastavený čas':c.type==='ring'?'vyjmutí a nový kroužek':'výměny náplasti a pauza'}</span></span>${IC.chev}</button></div>`:''}`;}
+  if(setPage==='remind')h+=`<div class="rows" style="margin-top:12px">${tgRow('plain','Diskrétní texty',s.plain,'v kalendáři telefonu jen „Připomínka“')}</div>
+    ${!PG?`<div class="rows" style="margin-top:12px"><button class="row" id="pics" ${M.last?'':'disabled style="opacity:.45"'}><span class="t"><b>Menstruace do kalendáře</b><span>další 3 menstruace, upozornění 2 dny předem</span></span>${IC.chev}</button></div>`:''}
+    <p class="tiny" style="margin:10px 8px 0;line-height:1.5">Připomínky kontroly u gynekologa a antikoncepce najdeš v jejich částech.</p>`;
+  if(setPage==='share')h+=`<div class="rows" style="margin-top:12px">
+    <button class="row" id="sumb"><span class="t"><b>Souhrn pro gynekologa</b><span>anamnéza, cykly, příznaky a poznámky k vytištění</span></span>${IC.chev}</button>
+    <button class="row" id="parb"><span class="t"><b>Sdílet s partnerem</b><span>jen to, co sama vybereš</span></span>${IC.chev}</button></div>`;
+  if(setPage==='look')h+=`<div class="rows" style="margin-top:12px">
+    <div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><span class="t"><b>Motiv</b></span><div class="seg">${[['auto','Podle telefonu'],['light','Světlý'],['dark','Tmavý']].map(([v,l])=>`<button class="${s.theme===v?'on':''}" data-th="${v}">${l}</button>`).join('')}</div></div>
+    <div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><span class="t"><b>Květiny</b></span><div class="seg">${[['meadow','Luční kvítí'],['none','Bez květin']].map(([v,l])=>`<button class="${s.flowers===v?'on':''}" data-fl="${v}">${l}</button>`).join('')}</div></div></div>
+    <p class="sec-t">Soukromí</p><div class="rows"><button class="row" id="pinb"><span class="t"><b>Zámek aplikace</b><span>${s.pin?'PIN je nastavený':'vypnuto'}</span></span><span class="tiny" style="display:flex;align-items:center;gap:6px">${s.pin?'Změnit':'Nastavit PIN'}${IC.chev}</span></button>
+    ${s.pin?'<button class="row danger" id="pinoff">Vypnout zámek</button>':''}</div>`;
+  if(setPage==='data')h+=`<div class="rows" style="margin-top:12px">
+    <button class="row" id="bak"><span class="t"><b>Zálohovat do souboru</b><span>${s.lastBackup?`poslední ${fFull(s.lastBackup)}`:'všechny záznamy a nastavení'}</span></span>${IC.chev}</button>
+    <button class="row" id="rst"><span class="t"><b>Obnovit ze zálohy</b><span>nahradí data v tomto telefonu</span></span>${IC.chev}</button></div>
+    <div class="rows" style="margin-top:12px"><button class="row danger" id="wipe">Smazat všechna data</button></div>
+    <input type="file" id="file" accept=".json,application/json" hidden>`;
+  if(setPage==='anam'){const A=an(),gp=gpOf(A),c=s.contra;
+    h+=`<p class="tiny" style="margin:6px 8px 0;line-height:1.5">Pro lékaře a souhrny. Vyplň jen to, co chceš. Zůstává jen v tomto telefonu.</p>
+    <p class="sec-t">Menstruace</p><div class="rows">${txtRow('menarche','První menstruace (věk)',A.menarche,'např. 13','text','numeric')}
+      <div class="row"><span class="t"><b>Cyklus</b><span>z nastavení a záznamů</span></span><span style="font-size:14px;font-weight:600">${M.cyc} / ${M.per} dní</span></div>
+      ${segRow('reg','Pravidelnost',['pravidelný','nepravidelný'],A.reg)}${segRow('pain','Bolestivost',['žádná','mírná','silná'],A.pain)}${segRow('flowI','Intenzita krvácení',['slabá','střední','silná'],A.flowI)}</div>
+    <p class="sec-t">Antikoncepce</p><div class="rows"><button class="row" data-goto="contra"${PG?' disabled':''}><span class="t"><b>${ctName(c.type)}</b><span>${[c.name,c.since?'od '+c.since:''].filter(Boolean).map(esc).join(' · ')||'upravit v části Antikoncepce'}</span></span>${PG?'':IC.chev}</button></div>
+    <p class="sec-t">Těhotenství a porody</p><div class="card pad"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px;font-weight:600;letter-spacing:-.02em">G${gp.G} P${gp.P}</b><span class="tiny">${[gp.sc?`S.C. ${gp.sc}×`:'',gp.abs?`abort ${gp.abs}×`:'',gp.upt?`UPT ${gp.upt}×`:'',gp.eug?`EUG ${gp.eug}×`:''].filter(Boolean).join(' · ')||'těhotenství · porody'}</span></div>
+      ${A.preg.length?`<div style="margin-top:8px">${[...A.preg].map((x,i)=>[x,i]).sort((a,b)=>(a[0].y||0)-(b[0].y||0)).map(([x,i])=>`<button class="row" style="padding:10px 0" data-pg="${i}"><span class="t"><b>${esc(x.y||'–')} · ${(OUT.find(o=>o[0]===x.o)||['',''])[1]}</b><span>${[x.w?x.w+'. týden':'',x.n?esc(x.n):''].filter(Boolean).join(' · ')}</span></span>${IC.chev}</button>`).join('')}</div>`:''}
+      ${isPreg()?'<p class="tiny" style="margin-top:6px">Současné těhotenství se počítá automaticky.</p>':''}
+      <button class="btn ghost" style="margin-top:12px;height:42px" data-pgadd>Přidat těhotenství</button></div>
+    <p class="sec-t">Gynekologická onemocnění a operace</p><div class="card pad"><div class="chips">${GDX.map(x=>`<button class="pill ${A.gdx[x]?'on':''}" data-gdx="${x}" aria-pressed="${!!A.gdx[x]}">${x}</button>`).join('')}</div>
+      <label style="display:block;margin-top:12px"><span class="tiny" style="font-weight:600">Jiné onemocnění</span><input class="inp" data-at="gdxo" style="margin-top:4px" value="${esc(A.gdxo||'')}"></label>
+      <label style="display:block;margin-top:10px"><span class="tiny" style="font-weight:600">Operace (např. konizace, laparoskopie)</span><input class="inp" data-at="ops" style="margin-top:4px" value="${esc(A.ops||'')}"></label></div>
+    <p class="sec-t">Prevence</p><div class="rows">${dateRow('cytd','Poslední cytologie',A.cytd,'')}${txtRow('cytr','Výsledek cytologie',A.cytr,'např. negativní')}${segRow('hpv','Očkování proti HPV',['ano','ne','nevím'],A.hpv)}${dateRow('brd','Vyšetření prsů',A.brd,'sono nebo mamografie')}</div>
+    <p class="sec-t">Celkový stav</p><div class="rows">${txtRow('alg','Alergie',A.alg,'např. penicilin')}${txtRow('meds','Léky',A.meds,'pravidelně užívané')}${txtRow('chron','Onemocnění',A.chron,'např. astma, štítná žláza')}${txtRow('blood','Krevní skupina',A.blood,'např. A Rh+')}${txtRow('height','Výška (cm)',A.height,'','text','numeric')}${segRow('smoke','Kouření',['ne','ano','dříve'],A.smoke)}</div>
+    <p class="sec-t">Rodinná anamnéza</p><div class="rows">${segRow('fam','Rakovina prsu nebo vaječníků v rodině',['ne','ano','nevím'],A.fam)}${txtRow('famn','Poznámka',A.famn,'kdo, v kolika letech')}</div>`;}
+  h+=`</div>${MEAD()}`;
   V.innerHTML=h;
+  $('sback').onclick=()=>{setPage=null;renderSet();V.scrollTop=0;};
+  const on=(id,ev,fn)=>{const el=$(id);if(el)el[ev]=fn;};
   V.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st,lim={cycleLen:[18,50],periodLen:[1,12],luteal:[8,18]}[k];s[k]=Math.max(lim[0],Math.min(lim[1],s[k]+ +b.dataset.d));save();renderSet();});
-  if($('lsd'))$('lsd').onchange=e=>{if(!e.target.value)return;if(e.target.value>today())return toast('Datum nemůže být v budoucnu.');s.lastStart=e.target.value;save();renderSet();};
-  if($('lrn'))$('lrn').onchange=e=>{s.learn=e.target.checked;save();renderSet();};
-  if($('shf'))$('shf').onchange=e=>{s.showFertile=e.target.checked;save();};
-  if($('shi'))$('shi').onchange=e=>{s.showIntim=e.target.checked;save();};
-  $('gl').onchange=e=>{g.last=e.target.value||null;if(g.next&&g.last&&g.next<=g.last)g.next=null;save();renderSet();};
-  $('gn').onchange=e=>{g.next=e.target.value||null;save();renderSet();};
+  on('lsd','onchange',e=>{if(!e.target.value)return;if(e.target.value>today())return toast('Datum nemůže být v budoucnu.');s.lastStart=e.target.value;save();renderSet();});
+  on('lrn','onchange',e=>{s.learn=e.target.checked;save();renderSet();});
+  on('shf','onchange',e=>{s.showFertile=e.target.checked;save();});
+  on('shi','onchange',e=>{s.showIntim=e.target.checked;save();});
+  on('gl','onchange',e=>{g.last=e.target.value||null;if(g.next&&g.last&&g.next<=g.last)g.next=null;save();renderSet();});
+  on('gn','onchange',e=>{g.next=e.target.value||null;save();renderSet();});
   V.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{g.months=+b.dataset.gm;save();renderSet();});
-  $('gr').onchange=e=>{g.remind=e.target.checked;save();};
-  $('gics').onclick=gynIcs;
-  $('modeb').onclick=()=>openMode();
-  if($('pend'))$('pend').onclick=openEndPreg;
-  if($('plmp'))$('plmp').onchange=e=>{if(e.target.value){s.preg.lmp=e.target.value;save();renderSet();}};
-  if($('pdue'))$('pdue').onchange=e=>{s.preg.due=e.target.value||null;save();renderSet();};
-  $('gdocb').onclick=()=>openGyn('doc');
+  on('gr','onchange',e=>{g.remind=e.target.checked;save();});
+  on('gics','onclick',gynIcs);on('gdocb','onclick',()=>openGyn('doc'));
+  on('pend','onclick',openEndPreg);
+  on('plmp','onchange',e=>{if(e.target.value){s.preg.lmp=e.target.value;save();renderSet();}});
+  on('pdue','onchange',e=>{s.preg.due=e.target.value||null;save();renderSet();});
   V.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{s.contra.type=b.dataset.ct;save();renderSet();});
-  if($('ctime'))$('ctime').onchange=e=>{s.contra.time=e.target.value||'21:00';save();renderSet();};
-  if($('cstart'))$('cstart').onchange=e=>{s.contra.start=e.target.value||null;save();renderSet();};
-  if($('cics'))$('cics').onclick=contraIcs;
-  $('sumb').onclick=openSummary;$('parb').onclick=openPartner;
-  if($('plain'))$('plain').onchange=e=>{s.plain=e.target.checked;save();};
-  if($('pics'))$('pics').onclick=periodIcs;
+  on('ctime','onchange',e=>{s.contra.time=e.target.value||'21:00';save();renderSet();});
+  on('cstart','onchange',e=>{s.contra.start=e.target.value||null;save();renderSet();});
+  on('cics','onclick',contraIcs);on('sumb','onclick',openSummary);on('parb','onclick',openPartner);
+  on('plain','onchange',e=>{s.plain=e.target.checked;save();});on('pics','onclick',periodIcs);
   V.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{s.theme=b.dataset.th;save();applyTheme();renderSet();});
   V.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{s.flowers=b.dataset.fl;save();renderSet();});
-  $('pinb').onclick=setPin;
-  if($('pinoff'))$('pinoff').onclick=async()=>{if(await confirmUI('Vypnout zámek?','Aplikace se pak otevře bez PINu.','Vypnout')){s.pin=null;save();renderSet();}};
-  $('bak').onclick=doBackup;
-  $('rst').onclick=()=>$('file').click();
-  $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.settings||!d.days)throw 0;if(!(await confirmUI('Obnovit ze zálohy?','Současná data v tomto telefonu se nahradí obsahem zálohy.','Obnovit')))return;S={...clone(DEF),...d,settings:{...clone(DEF).settings,...d.settings}};save();render();toast('Záloha obnovena');}catch(x){toast('Tohle není záloha z Luteo.');}};
-  $('wipe').onclick=async()=>{if(await confirmUI('Smazat všechna data?','Zmizí všechny záznamy i nastavení. Vrátit to půjde jen ze zálohy.')){localStorage.removeItem(KEY);S=clone(DEF);render();toast('Data smazána');}};
+  on('pinb','onclick',setPin);
+  on('pinoff','onclick',async()=>{if(await confirmUI('Vypnout zámek?','Aplikace se pak otevře bez PINu.','Vypnout')){s.pin=null;save();renderSet();}});
+  on('bak','onclick',doBackup);on('rst','onclick',()=>$('file').click());
+  on('file','onchange',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.settings||!d.days)throw 0;if(!(await confirmUI('Obnovit ze zálohy?','Současná data v tomto telefonu se nahradí obsahem zálohy.','Obnovit')))return;S={...clone(DEF),...d,settings:{...clone(DEF).settings,...d.settings}};save();applyTheme();render();toast('Záloha obnovena');}catch(x){toast('Tohle není záloha z Luteo.');}});
+  on('wipe','onclick',async()=>{if(await confirmUI('Smazat všechna data?','Zmizí všechny záznamy i nastavení. Vrátit to půjde jen ze zálohy.')){localStorage.removeItem(KEY);S=clone(DEF);setPage=null;applyTheme();render();toast('Data smazána');}});
+  // antikoncepce – text
+  V.querySelectorAll('[data-at="cname"],[data-at="csince"]').forEach(i=>i.onchange=()=>{const k=i.dataset.at==='cname'?'name':'since';const v=i.value.trim().slice(0,60);if(v)s.contra[k]=v;else delete s.contra[k];save();});
+  // anamnéza
+  if(setPage==='anam'){const A=an();
+    V.querySelectorAll('[data-at]').forEach(i=>{if(['cname','csince'].includes(i.dataset.at))return;i.onchange=()=>{const v=i.value.trim().slice(0,200);if(v)A[i.dataset.at]=v;else delete A[i.dataset.at];save();};});
+    V.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{const k=b.dataset.an;A[k]=A[k]===b.dataset.o?null:b.dataset.o;save();V.querySelectorAll(`[data-an="${k}"]`).forEach(x=>x.classList.toggle('on',x.dataset.o===A[k]));});
+    V.querySelectorAll('[data-gdx]').forEach(b=>b.onclick=()=>{const k=b.dataset.gdx;if(A.gdx[k])delete A.gdx[k];else A.gdx[k]=true;save();b.classList.toggle('on',!!A.gdx[k]);b.setAttribute('aria-pressed',!!A.gdx[k]);});
+    on('cytd','onchange',e=>{A.cytd=e.target.value||null;save();renderSet();});
+    on('brd','onchange',e=>{A.brd=e.target.value||null;save();renderSet();});
+    V.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{setPage=b.dataset.goto;renderSet();V.scrollTop=0;});
+    V.querySelector('[data-pgadd]').onclick=()=>openPregHist(null);
+    V.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>openPregHist(+b.dataset.pg));
+  }
+}
+function openPregHist(i){
+  const A=an(),x=i!=null?{...A.preg[i]}:{};
+  sheet(`<h3>${i!=null?'Těhotenství':'Přidat těhotenství'}</h3><p class="sub">Pro porodnickou anamnézu. Nic není povinné.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><label><span class="lbl" style="display:block;margin-top:0">Rok</span><input class="inp" id="hy" inputmode="numeric" placeholder="např. 2019" value="${esc(x.y||'')}"></label><label><span class="lbl" style="display:block;margin-top:0">Týden</span><input class="inp" id="hw" inputmode="numeric" placeholder="např. 39" value="${esc(x.w||'')}"></label></div>
+    <p class="lbl">Jak skončilo</p><div class="chips" id="ho">${OUT.map(([v,l])=>`<button class="pill ${x.o===v?'on':''}" data-o="${v}">${l}</button>`).join('')}</div>
+    <label><span class="lbl" style="display:block">Poznámka</span><input class="inp" id="hn" placeholder="komplikace, porodní hmotnost…" value="${esc(x.n||'')}"></label>
+    <div style="display:flex;gap:8px;margin-top:18px">${i!=null?'<button class="btn red" data-del>Smazat</button>':''}<button class="btn" data-ok>Uložit</button></div>`,(sh,close)=>{
+    sh.querySelectorAll('#ho [data-o]').forEach(b=>b.onclick=()=>{x.o=b.dataset.o;sh.querySelectorAll('#ho [data-o]').forEach(y=>y.classList.toggle('on',y===b));});
+    sh.querySelector('[data-ok]').onclick=()=>{if(!x.o)return toast('Vyber, jak těhotenství skončilo.');const r={y:sh.querySelector('#hy').value.trim().slice(0,4)||null,w:sh.querySelector('#hw').value.trim().slice(0,2)||null,o:x.o,n:sh.querySelector('#hn').value.trim().slice(0,200)||null};Object.keys(r).forEach(k=>r[k]==null&&delete r[k]);if(i!=null)A.preg[i]=r;else A.preg.push(r);save();close();};
+    const d=sh.querySelector('[data-del]');if(d)d.onclick=()=>{A.preg.splice(i,1);save();close();};
+  });
 }
 
 function doBackup(){S.settings.lastBackup=today();S.settings.backupSnooze=null;save();shareFile(`Luteo-zaloha-${today()}.json`,JSON.stringify(S),'application/json');render();}
@@ -1214,7 +1298,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Da
 document.addEventListener('keydown',e=>{if($('lock').hidden)return;if(/^[0-9]$/.test(e.key))pinKey(e.key);if(e.key==='Backspace')pinKey('del');});
 
 /* ── navigace ─────────────────────────────────────── */
-document.querySelectorAll('.tab[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(view==='cal'&&!sel)sel=today();render();$('v-'+view).scrollTop=0;});
+document.querySelectorAll('.tab[data-v]').forEach(b=>b.onclick=()=>{if(b.dataset.v==='set')setPage=null;view=b.dataset.v;if(view==='cal'&&!sel)sel=today();render();$('v-'+view).scrollTop=0;});
 const TABI={cal:['Kalendář','<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>','Týdny','<path d="M12 21v-8"/><path d="M12 13c-3.5 0-6-2.5-6-6 3.5 0 6 2.5 6 6zM12 13c3.5 0 6-2.5 6-6-3.5 0-6 2.5-6 6z"/>'],stats:['Přehled','<path d="M5 20V11M12 20V5M19 20v-6"/>','Kontroly','<path d="M6 3.5v5a4 4 0 0 0 8 0v-5"/><path d="M10 12.5v2a4.5 4.5 0 0 0 9 0v-2"/><circle cx="19" cy="10.5" r="2"/>']};
 function render(){
   const pg=isPreg();
