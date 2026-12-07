@@ -93,6 +93,7 @@ h1,h2,h3,p{margin:0}
 .pscale{display:grid;grid-template-columns:repeat(11,1fr);gap:3px}.pscale button{height:34px;border-radius:9px;font-size:13px;font-weight:600}.pscale button.on{box-shadow:0 0 0 2px var(--ink)}
 .pgrid{display:grid;grid-template-columns:44px repeat(7,1fr);gap:4px;align-items:center;margin-top:12px}.pc{height:22px;border-radius:6px;display:grid;place-items:center;font-size:11px}
 .pwarn{margin-top:12px;background:#FBEAEC;color:#6A2236;border-radius:14px;padding:11px 13px;font-size:13px;line-height:1.5}[data-theme=dark] .pwarn{background:#3A2128;color:#F3C9D2}
+#demob{position:fixed;left:12px;right:12px;bottom:calc(var(--tabh,61px) + 10px);z-index:38;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:16px;background:#3A2229;color:#fff;font-size:13px;line-height:1.3;box-shadow:0 8px 24px rgba(58,34,41,.25)}#demob[hidden]{display:none}#demob span{flex:1}#demob button{height:34px;padding:0 14px;border-radius:12px;background:#fff;color:#3A2229;font-size:13px;font-weight:600;flex:none}
 .exic{width:52px;height:52px;flex:none;border-radius:16px;background:var(--bg);display:grid;place-items:center}
 .excard{box-shadow:0 0 0 2px #DCE3F7}[data-theme=dark] .excard{box-shadow:0 0 0 2px #3A4466}
 .exp{margin:6px 0 0;font-size:15px;line-height:1.55;color:var(--ink2)}
@@ -308,7 +309,8 @@ const DEF={v:1,settings:{lastStart:null,cycleLen:28,periodLen:5,luteal:14,learn:
 const clone=o=>JSON.parse(JSON.stringify(o));
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.settings){const b=clone(DEF);return{...b,...d,settings:{...b.settings,...d.settings,gyn:{...b.settings.gyn,...(d.settings.gyn||{}),doc:{...((d.settings.gyn||{}).doc||{})}}},days:d.days||{}};}}catch(e){}return clone(DEF);}
 let S=load();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('Nepodařilo se uložit – prohlížeč blokuje úložiště.');}}
+let DEMO=null;
+function save(){if(DEMO)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('Nepodařilo se uložit – prohlížeč blokuje úložiště.');}}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ── datum ────────────────────────────────────────── */
@@ -1318,7 +1320,7 @@ function renderSet(){
     V.innerHTML=`${SPRIG()}<div class="hdr"><div><small>Luteo</small><h1>Nastavení</h1></div></div><div class="wrap" style="margin-top:14px">
       <button class="card pad" id="modeb" style="display:flex;align-items:center;gap:14px;width:100%;text-align:left"><span class="mode" style="padding:0;border:0;width:auto;background:none"><span class="ic2" style="width:46px;height:46px">${s.mode==='preg'?STAGE('bud',36):FL(s.mode==='ttc'?'ov':'per').replace('class="fd"','width="26" height="26"')}</span></span><span style="flex:1"><span class="tiny" style="display:block">Co teď sleduješ</span><b style="font-size:16px;font-weight:600">${MD}</b></span>${IC.chev}</button>
       <div class="rows" style="margin-top:12px">${keys.map(k=>`<button class="row" data-p="${k}"><span style="width:36px;height:36px;border-radius:11px;background:var(--soft);display:grid;place-items:center;flex:none;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24" style="width:19px;height:19px">${SI2[k]}</svg></span><span class="t" style="flex:1"><b>${SETP[k]}</b><span>${esc(sum[k])}</span></span>${IC.chev}</button>`).join('')}</div>
-      <p class="tiny" style="text-align:center;margin:22px 0 6px;line-height:1.5">Luteo ukládá všechno jen v&nbsp;tomto telefonu.<br>Předpovědi jsou orientační a&nbsp;nejsou antikoncepce.</p><p class="tiny" style="text-align:center;margin:0 0 6px;opacity:.75">Verze 27 · 7. 12. 2026 20:33</p></div>${MEAD()}`;
+      <p class="tiny" style="text-align:center;margin:22px 0 6px;line-height:1.5">Luteo ukládá všechno jen v&nbsp;tomto telefonu.<br>Předpovědi jsou orientační a&nbsp;nejsou antikoncepce.</p><p class="tiny" style="text-align:center;margin:0 0 6px;opacity:.75">Verze 29 · 7. 12. 2026 22:56</p></div>${MEAD()}`;
     $('modeb').onclick=()=>openMode();
     V.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{setPage=b.dataset.p;setPrev=null;renderSet();V.scrollTop=0;});
     return;
@@ -1636,11 +1638,24 @@ function openEndPreg(){
 /* ── REŽIMY ─────────────────────────────────────── */
 function modeBtn(){const m=S.settings.mode,ic=m==='preg'?STAGE('bud',26):FL(m==='ttc'?'ov':'per').replace('class="fd"','width="20" height="20"');return `<button class="rb" data-mode aria-label="Co teď sleduješ – změnit režim">${ic}</button>`;}
 const MODES=[['cycle','per','Sleduji cyklus','Menstruace, plodné dny, příznaky a kontroly.'],['ttc','ov','Snažíme se o miminko','Plodné dny v popředí, ovulační testy a teplota.'],['preg','bud','Jsem těhotná','Týdny, termín porodu a prenatální kontroly.']];
+/* ukázka těhotenského režimu – nic se neukládá */
+function startDemo(){if(DEMO)return;const real=S;DEMO={S:real,view,setPage};const t=today(),lmp=addD(t,-(22*7+3));
+  S=clone(real);S.days={[addD(t,-1)]:{mood:'Klidná',sym:['Únava']}};
+  S.settings={...clone(real.settings),mode:'preg',afterPreg:null,preg:{lmp,due:null,ended:null,
+    checks:{first:{date:addD(lmp,7*7+2),done:true},scr1:{date:addD(lmp,12*7),done:true},morf:{date:addD(t,9),done:false}},
+    visits:[{date:addD(lmp,12*7),w:62,sys:112,dia:70,uri:'neg'},{date:addD(lmp,18*7),w:64.5,sys:115,dia:72,uri:'neg'}],labs:{},dx:{}}};
+  view='today';setPage=null;applyTheme();render();
+  let bn=$('demob');if(!bn){bn=document.createElement('div');bn.id='demob';document.body.appendChild(bn);}
+  bn.innerHTML=`<span>Jen ukázka těhotenského režimu. Nic se neukládá.</span><button id="demox">Ukončit</button>`;bn.hidden=false;const tb=document.querySelector('.tabs');if(tb)document.documentElement.style.setProperty('--tabh',tb.getBoundingClientRect().height+'px');$('demox').onclick=endDemo;}
+function endDemo(){if(!DEMO)return;S=DEMO.S;view=DEMO.view;setPage=DEMO.setPage;DEMO=null;const bn=$('demob');if(bn)bn.hidden=true;document.querySelectorAll('.scrim').forEach(x=>x.remove());applyTheme();render();}
 function openMode(pre){
+  if(DEMO){toast('Tohle je jen ukázka. Ukončíš ji dole.');return;}
   let sel=pre||S.settings.mode;const M=model();
   sheet(`<h3>Co teď sleduješ?</h3><p class="sub" style="line-height:1.45">Kdykoli to tady změníš. Luteo samo nic nepřepne, jen se občas zeptá.</p>
     <div id="mds" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"></div>
-    <div id="mdx"></div><button class="btn" style="margin-top:16px" data-ok>Uložit</button>`,(sh,close)=>{
+    <div id="mdx"></div><button class="btn" style="margin-top:16px" data-ok>Uložit</button>
+    ${S.settings.mode!=='preg'?'<button class="tiny" data-demo style="display:block;margin:10px auto 0;padding:10px;text-decoration:underline">Jen se podívat, jak vypadá těhotenský režim</button>':''}`,(sh,close)=>{
+    const dm=sh.querySelector('[data-demo]');if(dm)dm.onclick=()=>{close();startDemo();};
     const draw=()=>{sh.querySelector('#mds').innerHTML=MODES.map(([v,ic,t,d])=>`<button class="mode${sel===v?' on':''}" data-m="${v}" aria-pressed="${sel===v}"><span class="ic2">${ic==='bud'?STAGE('bud',40):FL(ic).replace('class="fd"','width="30" height="30"')}</span><span style="flex:1"><b style="display:block;font-size:16px;font-weight:600">${t}</b><span class="tiny" style="display:block;margin-top:2px;line-height:1.4;font-size:13px">${d}</span></span></button>`).join('');
       sh.querySelector('#mdx').innerHTML=sel==='preg'&&S.settings.mode!=='preg'?`<label class="box" style="margin-top:12px"><span class="tiny" style="font-weight:600">První den poslední menstruace</span><input type="date" class="inp" id="lmp" max="${today()}" value="${M.last||addD(today(),-42)}"><span class="tiny">Z toho spočítám týden těhotenství a termín porodu.</span></label>`:'';
       sh.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{sel=b.dataset.m;draw();});
@@ -1746,7 +1761,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyThem
 document.addEventListener('keydown',e=>{if($('lock').hidden)return;if(/^[0-9]$/.test(e.key))pinKey(e.key);if(e.key==='Backspace')pinKey('del');});
 
 /* ── navigace ─────────────────────────────────────── */
-document.querySelectorAll('.tab[data-v]').forEach(b=>b.onclick=()=>{if(b.dataset.v==='set'){setPage=null;setPrev=null;}view=b.dataset.v;if(view==='cal'&&!sel)sel=today();render();$('v-'+view).scrollTop=0;});
+document.querySelectorAll('.tab[data-v]').forEach(b=>b.onclick=()=>{if(DEMO&&b.dataset.v==='set'){toast('V ukázce nastavení nejde. Ukončíš ji dole.');return;}if(b.dataset.v==='set'){setPage=null;setPrev=null;}view=b.dataset.v;if(view==='cal'&&!sel)sel=today();render();$('v-'+view).scrollTop=0;});
 const TABI={cal:['Kalendář','<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>','Týdny','<path d="M12 21v-8"/><path d="M12 13c-3.5 0-6-2.5-6-6 3.5 0 6 2.5 6 6zM12 13c3.5 0 6-2.5 6-6-3.5 0-6 2.5-6 6z"/>'],stats:['Přehled','<path d="M5 20V11M12 20V5M19 20v-6"/>','Kontroly','<path d="M6 3.5v5a4 4 0 0 0 8 0v-5"/><path d="M10 12.5v2a4.5 4.5 0 0 0 9 0v-2"/><circle cx="19" cy="10.5" r="2"/>']};
 function render(){
   const pg=isPreg();
