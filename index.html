@@ -79,7 +79,7 @@ h1,h2,h3,p{margin:0}
 .exrow{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 12px;width:100%}.exrow b{display:block;font-size:14.5px;font-weight:600}.exrow .tiny{display:block;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.exrow>svg:last-child{width:18px;height:18px;flex:none;opacity:.5}
 .exic2{width:40px;height:40px;flex:none;border-radius:12px;background:#EEF1FB;display:grid;place-items:center}[data-theme=dark] .exic2{background:#262B40}
 .onbsh{display:flex;flex-direction:column}#onbB{display:flex;flex-direction:column;flex:1}
-.onbtop{display:flex;align-items:center;justify-content:space-between;padding-right:48px;min-height:40px}.onbbk{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center}.onbbk svg{width:18px;height:18px;transform:rotate(180deg)}
+.onbtop{display:flex;align-items:center;justify-content:space-between;padding-right:48px;min-height:40px;position:relative}.onbtop>.tiny{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}.onbbk{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center}.onbbk svg{width:18px;height:18px;transform:rotate(180deg)}
 .onbskip{height:40px;padding:0 4px;color:var(--ink2);font-size:14px;font-weight:500}
 .onbbar{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:12px}.onbbar span{height:4px;border-radius:2px;background:var(--chip)}.onbbar .on{background:var(--acc)}
 .onbpriv{display:flex;flex-direction:column;gap:10px;margin-top:16px;font-size:14px;line-height:1.4}.onbpriv div{display:flex;gap:10px;align-items:center}.onbpriv svg{flex:none}
@@ -1318,7 +1318,7 @@ function renderSet(){
     V.innerHTML=`${SPRIG()}<div class="hdr"><div><small>Luteo</small><h1>Nastavení</h1></div></div><div class="wrap" style="margin-top:14px">
       <button class="card pad" id="modeb" style="display:flex;align-items:center;gap:14px;width:100%;text-align:left"><span class="mode" style="padding:0;border:0;width:auto;background:none"><span class="ic2" style="width:46px;height:46px">${s.mode==='preg'?STAGE('bud',36):FL(s.mode==='ttc'?'ov':'per').replace('class="fd"','width="26" height="26"')}</span></span><span style="flex:1"><span class="tiny" style="display:block">Co teď sleduješ</span><b style="font-size:16px;font-weight:600">${MD}</b></span>${IC.chev}</button>
       <div class="rows" style="margin-top:12px">${keys.map(k=>`<button class="row" data-p="${k}"><span style="width:36px;height:36px;border-radius:11px;background:var(--soft);display:grid;place-items:center;flex:none;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24" style="width:19px;height:19px">${SI2[k]}</svg></span><span class="t" style="flex:1"><b>${SETP[k]}</b><span>${esc(sum[k])}</span></span>${IC.chev}</button>`).join('')}</div>
-      <p class="tiny" style="text-align:center;margin:22px 0 6px;line-height:1.5">Luteo ukládá všechno jen v&nbsp;tomto telefonu.<br>Předpovědi jsou orientační a&nbsp;nejsou antikoncepce.</p></div>${MEAD()}`;
+      <p class="tiny" style="text-align:center;margin:22px 0 6px;line-height:1.5">Luteo ukládá všechno jen v&nbsp;tomto telefonu.<br>Předpovědi jsou orientační a&nbsp;nejsou antikoncepce.</p><p class="tiny" style="text-align:center;margin:0 0 6px;opacity:.75">Verze 24 · 7. 12. 2026 20:13</p></div>${MEAD()}`;
     $('modeb').onclick=()=>openMode();
     V.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{setPage=b.dataset.p;setPrev=null;renderSet();V.scrollTop=0;});
     return;
