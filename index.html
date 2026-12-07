@@ -147,6 +147,7 @@ a.exl{display:flex;align-items:center;justify-content:center;gap:8px;text-decora
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:calc(var(--app-h,100vh) - env(safe-area-inset-top,0px) - 14px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;border-radius:26px 26px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom,0px));animation:up .22s cubic-bezier(.2,.8,.2,1);position:relative}
 .sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--chip);margin:0 auto 12px}
 .sheet h3{font-size:22px;font-weight:700;letter-spacing:-.02em;padding-right:48px}
+.sheet h3[style*="text-align:center"]{padding-left:48px}
 .sheet .sub{font-size:13px;color:var(--ink2);margin-top:2px}
 @keyframes up{from{transform:translateY(40px);opacity:.6}}
 @keyframes fade{from{opacity:0}}
@@ -1429,7 +1430,7 @@ function openEndPreg(){
     sh.querySelectorAll('[data-end]').forEach(b=>b.onclick=()=>{const type=b.dataset.end,s=S.settings;
       s.preg={...s.preg,ended:{type,date:today()}};s.mode='cycle';s.afterPreg=today();s.lastStart=null;view='today';save();applyTheme();close();
       if(type==='born')sheet(`<div style="text-align:center">${STAGE('bloom',110)}</div><h3 style="text-align:center">Gratulujeme</h3><p class="sub" style="text-align:center;line-height:1.55;margin-top:8px">Ať jsou první dny klidné a plné něhy. Luteo teď počká, až přijde první menstruace.</p><button class="btn" style="margin-top:18px" data-x>Děkuji</button>`,(h2,c2)=>h2.querySelector('[data-x]').onclick=c2);
-      else sheet(`<div style="text-align:center;padding-top:4px">${FL('daisy').replace('class="fd"','width="56" height="56"')}</div><h3 style="text-align:center;margin-top:8px">Je nám to moc líto.</h3><p class="sub" style="text-align:center;line-height:1.55;margin-top:8px">Nemusíš nic vysvětlovat. Dej si tolik času, kolik potřebuješ. Až budeš chtít, Luteo bude zase sledovat tvůj cyklus.</p>
+      else sheet(`<div style="text-align:center;padding-top:4px">${FL('daisy').replace('class="fd"','width="56" height="56"')}</div><h3 style="text-align:center;margin-top:8px">Je nám to moc líto</h3><p class="sub" style="text-align:center;line-height:1.55;margin-top:8px">Nemusíš nic vysvětlovat. Dej si tolik času, kolik potřebuješ. Až budeš chtít, Luteo bude zase sledovat tvůj cyklus.</p>
         <div class="card pad" style="margin-top:14px;font-size:14px;line-height:1.5">Když budeš chtít s někým mluvit: <b style="font-weight:600">Linka první psychické pomoci</b>, nonstop a zdarma.<a class="btn" style="margin-top:10px;display:flex;align-items:center;justify-content:center;text-decoration:none;height:44px" href="tel:116123">Zavolat 116 123</a></div>
         <button class="btn ghost" style="margin-top:12px" data-x>Zavřít</button>`,(h2,c2)=>h2.querySelector('[data-x]').onclick=c2);
     });
