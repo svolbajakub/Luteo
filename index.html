@@ -76,6 +76,8 @@ h1,h2,h3,p{margin:0}
 .legend i{width:10px;height:10px;border-radius:5px;display:inline-block}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat .v{font-size:22px;font-weight:600;letter-spacing:-.02em;margin-top:4px}
+.exrow{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 12px;width:100%}.exrow b{display:block;font-size:14.5px;font-weight:600}.exrow .tiny{display:block;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.exrow>svg:last-child{width:18px;height:18px;flex:none;opacity:.5}
+.exic2{width:40px;height:40px;flex:none;border-radius:12px;background:#EEF1FB;display:grid;place-items:center}[data-theme=dark] .exic2{background:#262B40}
 .exic{width:52px;height:52px;flex:none;border-radius:16px;background:var(--bg);display:grid;place-items:center}
 .excard{box-shadow:0 0 0 2px #DCE3F7}[data-theme=dark] .excard{box-shadow:0 0 0 2px #3A4466}
 .exp{margin:6px 0 0;font-size:15px;line-height:1.55;color:var(--ink2)}
@@ -488,7 +490,6 @@ function renderToday(){
   if(!(e.flow>0)&&N.toNext<=3&&!(N.day<=M.per))h+=`<button class="btn" data-start style="height:54px;display:flex;align-items:center;justify-content:center;gap:10px"><span style="width:22px;height:22px;display:inline-flex">${FL('per').replace('class="fd"','width="22" height="22"')}</span>Menstruace začala</button>`;
   // zápis dneška hned pod kruhem
   h+=logBtn(e,false);
-  h+=examCard(t);
   if(cs&&isPill(cs.type))h+=`<label class="card pad" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span><b style="font-size:15px;font-weight:600;display:block">Dnešní tableta</b><span class="tiny">${e.pill?'vzatá, výborně':`připomínka v ${esc(cs.time||'21:00')}`}</span></span><span class="tg"><input type="checkbox" id="pillT" ${e.pill?'checked':''}><span></span></span></label>`;
   h+=contraCard();
   // zpoždění – klidná nabídka testu
@@ -510,6 +511,7 @@ function renderToday(){
   if(nrec>=10&&(!lb||diff(lb,t)>=30)&&(!sn||sn<=t))h+=`<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;gap:12px;align-items:flex-start"><span class="gyn"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 17v1.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V17"/></svg></span></span><span><b style="font-size:15px;font-weight:600;display:block">Zálohuj si záznamy</b><span class="tiny" style="line-height:1.45;display:block">Všechno je jen v tomto telefonu. ${lb?`Poslední záloha ${fFull(lb)}.`:'Zatím žádná záloha.'} Stačí soubor uložit do iCloudu nebo poslat sama sobě.</span></span></div><div style="display:flex;gap:8px"><button class="btn ghost" data-bklater style="height:40px">Později</button><button class="btn" data-bk style="height:40px">Zálohovat</button></div></div>`;
   if(gn&&!(diff(t,gn)<=7))h+=`<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><button class="gyn" data-gyn-set style="text-align:left;width:100%"><span class="ico">${IC.steth}</span><span style="flex:1"><span class="tiny" style="display:block">${doc.name?esc(doc.name):'Gynekolog'}</span><b style="font-size:15px;font-weight:600">Kontrola ${fFull(gn)}</b><span class="tiny" style="display:block">${inDays(diff(t,gn))}</span></span>${IC.chev}</button>${docLinks(doc)}</div>`;
   else if(!gn)h+=`<button class="card pad gyn" data-gyn-set style="text-align:left"><span class="ico">${IC.steth}</span><span style="flex:1"><b style="font-size:15px;font-weight:600;display:block">Kontrola u gynekologa</b><span class="tiny">Zadej poslední a pohlídám ti další</span></span>${IC.chev}</button>`;
+  h+=examCard(t);
   h+=`</div>${MEAD()}`;
   V.innerHTML=h;
   V.querySelectorAll('[data-logall]').forEach(b=>b.onclick=()=>openLog(t));bindExamCard(V,t);
@@ -714,7 +716,8 @@ function openExam(k,start){
     draw();
   });
 }
-function examCard(t){const d=exDue(t);if(!d)return '';
+function examCard(t){const d=exDue(t);
+  if(!d){const l=exLast();return `<button class="card exrow" data-exgo><span class="exic2">${PMN(26,l&&ex().log[l].res==='find')}</span><span style="flex:1;min-width:0;text-align:left"><b>Kontrola prsou</b><span class="tiny">${l?`poslední ${fShort(l)}${ex().remind?` · další kolem ${fShort(exNext(t))}`:''}`:'projít můžeš kdykoli, zabere asi 5 minut'}</span></span>${IC.chev}</button>`;}
   return `<div class="card pad excard"><div style="display:flex;gap:14px;align-items:center"><span class="exic" style="background:#EEF1FB">${PMN(32)}</span><span style="flex:1;min-width:0"><b style="display:block;font-size:16px;font-weight:600">Čas na kontrolu prsou</b><span class="tiny" style="display:block;line-height:1.45;margin-top:2px">${d.day?'Teď, mezi 5. a 10. dnem cyklu, jsou prsa nejměkčí a nejlépe se v nich vyznáš. Zabere to asi 5 minut.':'Jednou za měsíc, ať víš, co je u tebe normální. Zabere to asi 5 minut.'}</span></span></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="btn" data-exgo style="height:44px">Projít kontrolu</button><button class="btn ghost" data-exsn style="height:44px">Připomenout zítra</button></div></div>`;}
 function bindExamCard(V,t){const g=V.querySelector('[data-exgo]');if(g)g.onclick=()=>openExam(t);const n=V.querySelector('[data-exsn]');if(n)n.onclick=()=>{ex().snooze=addD(t,1);save();render();toast('Dobře, připomenu zítra.');};}
@@ -733,12 +736,18 @@ function examSummary(t){const E=ex(),ks=Object.keys(E.log).sort(),last=ks[ks.len
   const html=`<h2>Samovyšetření prsou</h2><table><tr><th>Poslední kontrola</th><td>${fFull(last)}</td></tr><tr><th>Za 12 měsíců</th><td>${ks.filter(k=>k>=addD(t,-365)).length}× zkontrolováno</td></tr></table>${rows.length?`<table><tr><th>Datum</th><th>Místo</th><th>Co</th><th>Poznámka</th></tr>${rows.map(r=>`<tr><td>${fShort(r[0])}</td><td>${esc(r[1]||'–')}</td><td>${esc(r[2]||'–')}</td><td>${esc(r[3]||'')}</td></tr>`).join('')}</table>`:''}`;
   const text=`\n\nSamovyšetření prsou: poslední ${fFull(last)}`+(rows.length?'\n'+rows.map(r=>`${fShort(r[0])}: ${[r[1],r[2],r[3]].filter(Boolean).join(' – ')}`).join('\n'):'');
   return{html,text,rows};}
+function exMonths(t){const E=ex(),mo=[];for(let i=11;i>=0;i--){const d=new Date(pK(t).getFullYear(),pK(t).getMonth()-i,1),ym=`${d.getFullYear()}-${pad(d.getMonth()+1)}`,ks=Object.keys(E.log).filter(k=>k.slice(0,7)===ym);mo.push({l:MSH[d.getMonth()],done:ks.length>0,find:ks.some(k=>E.log[k].res==='find')});}return mo;}
+const exMoHtml=mo=>`<div class="exmo">${mo.map(m=>`<div>${m.done?PMN(26,m.find):'<svg viewBox="-10 -10 20 20" width="26" height="26" aria-hidden="true"><circle r="7.6" fill="none" stroke="var(--chip)" stroke-width="1.2" stroke-dasharray="1.6 2"/></svg>'}<span>${m.l}</span></div>`).join('')}</div>`;
+function exLast(){const ks=Object.keys(ex().log).sort();return ks[ks.length-1]||null;}
+function examStats(t){const mo=exMonths(t),n=mo.filter(x=>x.done).length;
+  return `<div class="card pad" style="margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:14px;font-weight:600">Kontrola prsou</b><span class="tiny">${n?`${n}× za 12 měsíců`:'zatím nic'}</span></div>${exMoHtml(mo)}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button class="btn" data-exst style="height:42px">Projít teď</button><button class="btn ghost" data-exset style="height:42px">Nastavení</button></div></div>`;}
+function bindExamStats(V){const a=V.querySelector('[data-exst]');if(a)a.onclick=()=>openExam(today());const b=V.querySelector('[data-exset]');if(b)b.onclick=()=>{view='set';setPage='exam';setPrev=null;render();};}
 function examSetPage(){const E=ex(),M=model(),PG=isPreg(),t=today(),cyc=!PG&&!!M.last;
-  const mo=[];for(let i=11;i>=0;i--){const d=new Date(pK(t).getFullYear(),pK(t).getMonth()-i,1),ym=`${d.getFullYear()}-${pad(d.getMonth()+1)}`,ks=Object.keys(E.log).filter(k=>k.slice(0,7)===ym);mo.push({l:MSH[d.getMonth()],done:ks.length>0,find:ks.some(k=>E.log[k].res==='find')});}
-  const n=mo.filter(x=>x.done).length;
+  const mo=exMonths(t),n=mo.filter(x=>x.done).length;
   return `<button class="btn" id="exnow" style="margin-top:12px">Projít kontrolu teď</button>
     <div class="card pad" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px;font-weight:600">Posledních 12 měsíců</b><span class="tiny">${n?`${n}× zkontrolováno`:'zatím nic'}</span></div>
-      <div class="exmo">${mo.map(m=>`<div>${m.done?PMN(26,m.find):'<svg viewBox="-10 -10 20 20" width="26" height="26" aria-hidden="true"><circle r="7.6" fill="none" stroke="var(--chip)" stroke-width="1.2" stroke-dasharray="1.6 2"/></svg>'}<span>${m.l}</span></div>`).join('')}</div>
+      ${exMoHtml(mo)}
       <p class="tiny" style="margin-top:10px;line-height:1.45">Pomněnka znamená kontrolu bez změny. Tmavý střed: něco jsi zapsala, detail je v souhrnu pro lékaře.</p></div>
     <p class="sec-t">Připomínky</p><div class="rows">${tgRow('exrem','Připomínat kontrolu',E.remind,'na obrazovce Dnes')}
       ${cyc?`<div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><span class="t"><b>Kdy</b><span>${E.mode==='fixed'?'pevný den, třeba při antikoncepci nebo kojení':'5.–10. den cyklu, kdy jsou prsa nejměkčí'}</span></span><div class="seg">${[['cycle','Podle cyklu'],['fixed','Pevný den']].map(([v,l])=>`<button class="${E.mode===v?'on':''}" data-exm="${v}">${l}</button>`).join('')}</div></div>`:''}
@@ -843,9 +852,10 @@ function renderStats(){
   // intimita tento měsíc
   const n=new Date(),pre=`${n.getFullYear()}-${pad(n.getMonth()+1)}`,sx=Object.keys(S.days).filter(k=>k.startsWith(pre)&&S.days[k].sex).length;
   if(S.settings.showIntim)h+=`<div class="card pad" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:14px;font-weight:600">Intimita v ${['lednu','únoru','březnu','dubnu','květnu','červnu','červenci','srpnu','září','říjnu','listopadu','prosinci'][n.getMonth()]}</span><b style="font-size:20px;font-weight:600">${sx}×</b></div>`;
+  h+=examStats(today());
   h+=`<button class="btn ghost" style="margin-top:14px" data-sum>Souhrn pro gynekologa</button>`;
   V.innerHTML=h+'</div>'+MEAD();
-  V.querySelector('[data-sum]').onclick=openSummary;
+  V.querySelector('[data-sum]').onclick=openSummary;bindExamStats(V);
 }
 
 /* graf bazální teploty – aktuální cyklus, jinak minulý */
@@ -1288,8 +1298,8 @@ function renderPregToday(){
   if(nc&&!nc.running&&nc.dd>=0&&nc.dd<=7&&S.settings.gyn.remind)h+=`<div class="banner" role="status"><b>${nc.dd===0&&nc.date?'Dnes máš kontrolu':'Hele, už se to blíží'}</b><span style="font-size:14px;line-height:1.45">${nc.date?`${nc.title} ${inDays(nc.dd)} (${fShort(nc.date)}).`:`${nc.title} – ${nc.a}.–${nc.b}. týden začíná ${inDays(nc.dd)}. Máš objednáno?`}</span><div class="brow"><button class="bbtn w" data-chk-done="${nc.id}">${nc.date&&nc.dd===0?'Hotovo':'Hotovo'}</button><button class="bbtn" data-chk-set="${nc.id}">${nc.date?'Změnit termín':'Objednáno na…'}</button>${doc.phone?`<a class="bbtn" href="tel:${esc(doc.phone.replace(/[^+0-9]/g,''))}">Zavolat</a>`:''}</div></div>`;
   else if(nc)h+=`<button class="card pad gyn" data-tab="stats" style="text-align:left"><span class="ico">${IC.steth}</span><span style="flex:1"><span class="tiny" style="display:block">Další kontrola</span><b style="font-size:15px;font-weight:600">${nc.title}</b><span class="tiny" style="display:block">${nc.date?fFull(nc.date):nc.running?`${nc.a}.–${nc.b}. týden · do ${fShort(nc.to)}`:`${nc.a}.–${nc.b}. týden · od ${fShort(nc.from)}`}</span></span>${IC.chev}</button>`;
   const e=S.days[t]||{};
-  h+=`${logBtn(e,true)}${examCard(t)}
-    ${e.flow?`<p class="tiny" style="text-align:center;line-height:1.5;margin:0 8px">Při krvácení v těhotenství je dobré se poradit se svým lékařem.</p>`:''}</div>${MEAD()}`;
+  h+=`${logBtn(e,true)}
+    ${e.flow?`<p class="tiny" style="text-align:center;line-height:1.5;margin:0 8px">Při krvácení v těhotenství je dobré se poradit se svým lékařem.</p>`:''}${examCard(t)}</div>${MEAD()}`;
   V.innerHTML=h;
   V.querySelectorAll('[data-logall]').forEach(b=>b.onclick=()=>openLog(t));bindExamCard(V,t);
   V.querySelectorAll('[data-chk-done]').forEach(b=>b.onclick=()=>setChk(b.dataset.chkDone,{done:true}));
