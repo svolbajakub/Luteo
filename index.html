@@ -78,6 +78,18 @@ h1,h2,h3,p{margin:0}
 .stat .v{font-size:22px;font-weight:600;letter-spacing:-.02em;margin-top:4px}
 .exrow{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 12px;width:100%}.exrow b{display:block;font-size:14.5px;font-weight:600}.exrow .tiny{display:block;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.exrow>svg:last-child{width:18px;height:18px;flex:none;opacity:.5}
 .exic2{width:40px;height:40px;flex:none;border-radius:12px;background:#EEF1FB;display:grid;place-items:center}[data-theme=dark] .exic2{background:#262B40}
+.onbsh{display:flex;flex-direction:column}#onbB{display:flex;flex-direction:column;flex:1}
+.onbtop{display:flex;align-items:center;justify-content:space-between;padding-right:48px;min-height:40px}.onbbk{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center}.onbbk svg{width:18px;height:18px;transform:rotate(180deg)}
+.onbskip{height:40px;padding:0 4px;color:var(--ink2);font-size:14px;font-weight:500}
+.onbbar{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:12px}.onbbar span{height:4px;border-radius:2px;background:var(--chip)}.onbbar .on{background:var(--acc)}
+.onbpriv{display:flex;flex-direction:column;gap:10px;margin-top:16px;font-size:14px;line-height:1.4}.onbpriv div{display:flex;gap:10px;align-items:center}.onbpriv svg{flex:none}
+.onbg2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.onbg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.onbo{height:56px;border-radius:16px;border:1px solid var(--chip);background:var(--card);font-size:14.5px;font-weight:500;color:var(--ink)}.onbo.on{border:2px solid var(--acc);font-weight:600}.onbg2 .onbo{height:64px;font-size:15px}
+.onbnx{margin-top:12px;background:var(--card);border-radius:14px;padding:11px 13px;font-size:14px;line-height:1.45}.onbnx b{font-weight:600}
+.onbck{display:flex;gap:12px;align-items:center;padding:10px 0}.onbck>span:first-child{width:28px;height:28px;border-radius:50%;border:2px dashed var(--chip);display:grid;place-items:center;flex:none;box-sizing:border-box}.onbck>span.on{background:var(--acc);border:0}.onbck b{display:block;font-size:15px;font-weight:500}.onbck .tiny{display:block}
+.onbanam{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;margin-top:10px}.onbanam b{display:block;font-size:15px;font-weight:600}.onbanam .tiny{display:block;line-height:1.4}.onbanam>svg{width:18px;height:18px;flex:none;opacity:.5}
+.onbnext{margin-top:auto!important}#onbB>.onbnext{margin-top:22px}
+.onbc .onbx{width:34px;height:34px;border-radius:50%;background:var(--bg);display:grid;place-items:center;flex:none}.onbc .onbx svg{width:14px;height:14px}
 .exic{width:52px;height:52px;flex:none;border-radius:16px;background:var(--bg);display:grid;place-items:center}
 .excard{box-shadow:0 0 0 2px #DCE3F7}[data-theme=dark] .excard{box-shadow:0 0 0 2px #3A4466}
 .exp{margin:6px 0 0;font-size:15px;line-height:1.55;color:var(--ink2)}
@@ -494,6 +506,7 @@ function renderToday(){
   if(!(e.flow>0)&&N.toNext<=3&&!(N.day<=M.per))h+=`<button class="btn" data-start style="height:54px;display:flex;align-items:center;justify-content:center;gap:10px"><span style="width:22px;height:22px;display:inline-flex">${FL('per').replace('class="fd"','width="22" height="22"')}</span>Menstruace začala</button>`;
   // zápis dneška hned pod kruhem
   h+=logBtn(e,false);
+  h+=onbCard();
   if(cs&&isPill(cs.type))h+=`<label class="card pad" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span><b style="font-size:15px;font-weight:600;display:block">Dnešní tableta</b><span class="tiny">${e.pill?'vzatá, výborně':`připomínka v ${esc(cs.time||'21:00')}`}</span></span><span class="tg"><input type="checkbox" id="pillT" ${e.pill?'checked':''}><span></span></span></label>`;
   h+=contraCard();
   // zpoždění – klidná nabídka testu
@@ -518,7 +531,7 @@ function renderToday(){
   h+=examCard(t);
   h+=`</div>${MEAD()}`;
   V.innerHTML=h;
-  V.querySelectorAll('[data-logall]').forEach(b=>b.onclick=()=>openLog(t));bindExamCard(V,t);
+  V.querySelectorAll('[data-logall]').forEach(b=>b.onclick=()=>openLog(t));bindExamCard(V,t);bindOnbCard(V);
   V.querySelectorAll('[data-gyn-set]').forEach(b=>b.onclick=()=>openGyn());
   V.querySelectorAll('[data-gyn-done]').forEach(b=>b.onclick=gynDone);
   V.querySelectorAll('[data-sum]').forEach(b=>b.onclick=openSummary);
@@ -776,6 +789,121 @@ function partnerExamCard(nm){if(!P.k)return '';const ym=today().slice(0,7);let s
     <div class="exwarn"><b>Náhlá silná bolest varlete,</b> která se šíří do třísla, nečeká: volej 155 nebo jeď na pohotovost.</div></div>`;}
 function bindPartnerExam(B){B.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{localStorage.setItem(PKX,JSON.stringify({m:today().slice(0,7),r:b.dataset.pk}));renderPartner();if(b.dataset.pk==='ok')toast('Výborně. Zase za měsíc.');});
   const x=B.querySelector('[data-pkx]');if(x)x.onclick=()=>{localStorage.setItem(PKX,JSON.stringify({m:today().slice(0,7),r:'ok'}));renderPartner();};bindVideo(B);}
+
+/* ── PRŮVODCE NASTAVENÍM ─────────────────────────────
+   První spuštění: krátký průvodce (každý krok jde přeskočit).
+   Stávající uživatelky: karta „Dokonči nastavení“ jen s chybějícími kroky. */
+const onb=()=>{const s=S.settings;s.onb=s.onb||{seen:{}};s.onb.seen=s.onb.seen||{};return s.onb;};
+function onbFresh(){const s=S.settings;return !s.onb&&!Object.keys(S.days).length&&!s.lastStart&&s.mode!=='preg';}
+function onbMissing(){const s=S.settings,O=onb(),m=[];
+  if(s.mode!=='preg'&&nowState().none)m.push('cycle');
+  if(s.mode!=='preg'&&!O.seen.contra&&s.contra.type==='none')m.push('contra');
+  if(!O.seen.gyn&&!s.gyn.last&&!s.gyn.next)m.push('gyn');
+  if(!O.seen.priv)m.push('priv');
+  return m;}
+const ONB_ALL=['cycle','contra','gyn','priv'];
+function onbCard(){const O=onb();if(O.dismissed)return '';const m=onbMissing();if(!m.length)return '';
+  const nm={cycle:'cyklus',contra:'antikoncepce',gyn:'gynekolog',priv:'soukromí'},done=ONB_ALL.length-m.length;
+  const list=m.map(k=>nm[k]),txt=list.length===1?`Chybí ${list[0]}.`:`Chybí ${list.slice(0,-1).join(', ')} a ${list[list.length-1]}.`;
+  return `<div class="card pad onbc"><div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:1"><b style="display:block;font-size:16px;font-weight:600">Dokonči nastavení</b><span class="tiny" style="display:block;line-height:1.45;margin-top:2px">${txt} Zabere to minutu.</span></span><button class="onbx" data-onbx aria-label="Skrýt natrvalo">${IC.close}</button></div>
+    <div class="onbbar">${ONB_ALL.map((_,i)=>`<span class="${i<done?'on':''}"></span>`).join('')}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span class="tiny">${done} ze ${ONB_ALL.length} hotovo</span><button class="btn" data-onbgo style="width:auto;height:42px;padding:0 18px">Pokračovat</button></div></div>`;}
+function bindOnbCard(V){const g=V.querySelector('[data-onbgo]');if(g)g.onclick=()=>openOnb(onbMissing());const x=V.querySelector('[data-onbx]');if(x)x.onclick=()=>{onb().dismissed=true;save();render();toast('Dobře. Všechno najdeš v Nastavení.');};}
+const OCT=[['none','Žádná'],['pills','Tablety'],['ring','Kroužek'],['patch','Náplast'],['iud','Tělísko'],['more','Jiná']];
+const OSUB={pills:[['pill','Kombinovaná'],['mini','Progestinová']],iud:[['iudh','Hormonální'],['iudc','Měděné']],more:[['impl','Implantát'],['inj','Injekce'],['cond','Kondom'],['other','Jiná']]};
+const ogrp=t=>t==='pill'||t==='mini'?'pills':t==='iudh'||t==='iudc'?'iud':['impl','inj','cond','other'].includes(t)?'more':t;
+function openOnb(only){
+  const s=S.settings,O=onb(),fresh=!only;O.running=true;
+  const W={mode:s.mode==='preg'?'preg':'cycle',last:s.lastStart||addD(today(),-7),lmp:addD(today(),-42),cyc:s.cycleLen,per:s.periodLen,
+    ct:s.contra.type,ctime:s.contra.time||'21:00',cstart:s.contra.start||'',glast:s.gyn.last||'',gunk:null,gname:(s.gyn.doc||{}).name||'',gtel:(s.gyn.doc||{}).phone||'',
+    pin:!!s.pin,plain:s.plain!==false,intim:s.showIntim!==false,exam:ex().remind};
+  const done=new Set();
+  const steps=()=>fresh?['hello',W.mode==='preg'?'preg':'cycle',...(W.mode==='preg'?[]:['contra']),'gyn','priv','end']:[...only,'end'];
+  let i=0;
+  sheet(`<div id="onbB"></div>`,(sh,close)=>{
+    sh.style.height=getComputedStyle(sh).maxHeight;sh.classList.add('onbsh');
+    const fin=()=>{O.running=false;save();close();};
+    sh.closest('.scrim').addEventListener('click',e=>{if(e.target===e.currentTarget)O.running=false;});
+    const sx=sh.querySelector('.sx');if(sx)sx.addEventListener('click',()=>{O.running=false;save();});
+    const B=sh.querySelector('#onbB');
+    const apply=k=>{
+      if(k==='hello'){if(W.mode==='preg'){}}
+      if(k==='cycle'){if(W.last){s.lastStart=W.last;}s.cycleLen=W.cyc;s.periodLen=W.per;}
+      if(k==='preg'&&W.lmp){s.preg={lmp:W.lmp,due:null,checks:{},ended:null};s.mode='preg';s.afterPreg=null;applyTheme();}
+      if(k==='contra'){s.contra.type=W.ct;s.contra.time=W.ctime;s.contra.start=W.cstart||null;O.seen.contra=true;}
+      if(k==='gyn'){s.gyn.last=W.glast||null;if(W.gunk==='old'&&!W.glast)s.gyn.next=today();s.gyn.doc={...(s.gyn.doc||{}),name:W.gname.trim(),phone:W.gtel.trim()};O.seen.gyn=true;}
+      if(k==='priv'){s.plain=W.plain;s.showIntim=W.intim;ex().remind=W.exam;O.seen.priv=true;}
+      done.add(k);save();};
+    const go=d=>{const st=steps();i=Math.max(0,Math.min(st.length-1,i+d));draw();B.parentElement.scrollTop=0;sh.scrollTop=0;};
+    const topBar=()=>{const st=steps(),n=st.length,cur=st[i];
+      return `<div class="onbtop">${i>0?`<button class="onbbk" data-back aria-label="Zpět">${IC.chev}</button>`:'<span style="width:40px"></span>'}<span class="tiny">${i+1} z ${n}</span>${cur!=='hello'&&cur!=='end'?'<button class="onbskip" data-skip>Teď ne</button>':'<span style="width:60px"></span>'}</div>
+      <div class="onbbar" style="grid-template-columns:repeat(${n},1fr);margin-top:6px">${st.map((_,j)=>`<span class="${j<=i?'on':''}"></span>`).join('')}</div>`;};
+    const tog=(id,t,sub,on)=>tgRow(id,t,on,sub);
+    const stp=(id,t,v,sub)=>`<div class="row"><span class="t"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</span><span class="stp"><button data-st="${id}" data-d="-1" aria-label="Ubrat">−</button><b>${v}</b><button data-st="${id}" data-d="1" aria-label="Přidat">+</button></span></div>`;
+    const draw=()=>{const st=steps(),k=st[i];let h=topBar();
+      if(k==='hello')h+=`<div style="display:grid;place-items:center;margin-top:18px">${FL('ov').replace('class="fd"','width="76" height="76"')}</div>
+        <h3 style="text-align:center;margin-top:12px">Vítej v Luteo</h3><p class="exp" style="text-align:center">Pár krátkých otázek a Luteo bude tvoje. Cokoli můžeš přeskočit a doplnit později.</p>
+        <div class="card pad onbpriv">${[['<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>','Všechno zůstává jen v tomto telefonu'],['<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6M3 3l18 18"/>','Žádný účet, žádný e-mail'],['<rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>','Kdykoli zamkneš PINem']].map(([p,t])=>`<div><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg><span>${t}</span></div>`).join('')}</div>
+        <p class="lbl" style="margin-top:16px">Co chceš sledovat?</p><div class="onbg2">${[['cycle','Cyklus'],['preg','Těhotenství']].map(([v,l])=>`<button class="onbo ${W.mode===v?'on':''}" data-mode="${v}">${l}</button>`).join('')}</div>`;
+      if(k==='cycle')h+=`<h3 style="margin-top:14px">Tvůj cyklus</h3><p class="exp">Z toho spočítám plodné dny a další menstruaci. Časem se Luteo učí z tvých záznamů.</p>
+        <label class="box" style="margin-top:14px"><span class="tiny" style="font-weight:600">Poslední menstruace začala</span><input type="date" class="inp" id="ol" max="${today()}" value="${W.last}"></label>
+        <div class="rows" style="margin-top:10px">${stp('cyc','Délka cyklu',W.cyc+' dní','od začátku do začátku')}${stp('per','Délka menstruace',W.per+' dní')}</div>
+        <p class="tiny" style="margin:10px 6px 0;line-height:1.5">Nevíš přesně? Nech 28 a 5 dní, po pár zápisech si to Luteo upraví samo.</p>`;
+      if(k==='preg')h+=`<h3 style="margin-top:14px">Těhotenství</h3><p class="exp">Z prvního dne poslední menstruace spočítám týden těhotenství a termín porodu.</p>
+        <label class="box" style="margin-top:14px"><span class="tiny" style="font-weight:600">První den poslední menstruace</span><input type="date" class="inp" id="olmp" max="${today()}" value="${W.lmp}"></label>`;
+      if(k==='contra'){const g=ogrp(W.ct),sub=OSUB[g];
+        h+=`<h3 style="margin-top:14px">Antikoncepce</h3><p class="exp">Ať ti můžu připomenout tabletu nebo výměnu kroužku. A ať vím, že plodné dny u tebe počítám jen orientačně.</p>
+        <div class="onbg3">${OCT.map(([v,l])=>`<button class="onbo ${g===v?'on':''}" data-cg="${v}">${l}</button>`).join('')}</div>
+        ${sub?`<div class="chips" style="margin-top:10px">${sub.map(([v,l])=>`<button class="pill ${W.ct===v?'on':''}" data-ct="${v}">${l}</button>`).join('')}</div>`:''}
+        ${isPill(W.ct)?`<label class="box" style="margin-top:12px"><span class="tiny" style="font-weight:600">V kolik bereš tabletu?</span><input type="time" class="inp" id="octime" value="${W.ctime}"></label>`:''}
+        ${W.ct==='ring'||W.ct==='patch'||W.ct==='pill'?`<label class="box" style="margin-top:12px"><span class="tiny" style="font-weight:600">${W.ct==='ring'?'Kdy jsi zavedla kroužek':W.ct==='patch'?'Kdy jsi nalepila první náplast':'Kdy jsi začala balení'} <span style="font-weight:400">· nepovinné</span></span><input type="date" class="inp" id="ocst" max="${today()}" value="${W.cstart}"></label>`:''}`;}
+      if(k==='gyn'){const nx=W.glast?addMonths(W.glast,s.gyn.months||12):W.gunk==='old'?today():null;
+        h+=`<h3 style="margin-top:14px">Gynekolog</h3><p class="exp">Preventivní prohlídka je jednou ročně. Pohlídám ti, kdy je čas se objednat.</p>
+        <label class="box" style="margin-top:14px"><span class="tiny" style="font-weight:600">Kdy jsi byla naposledy na prohlídce?</span><input type="date" class="inp" id="ogl" max="${today()}" value="${W.glast}"></label>
+        <div class="chips" style="margin-top:10px">${[['unk','Nevím'],['old','Před víc než rokem']].map(([v,l])=>`<button class="pill ${W.gunk===v&&!W.glast?'on':''}" data-gu="${v}">${l}</button>`).join('')}</div>
+        ${nx?`<div class="onbnx">Další prohlídka: <b>${nx<=today()?'je čas se objednat':'kolem '+fFull(nx)}</b></div>`:''}
+        <p class="lbl" style="margin-top:16px">Kontakt na ordinaci <span style="font-weight:400">· nepovinné</span></p>
+        <div class="box"><input class="inp" id="ogn" placeholder="MUDr. …" value="${esc(W.gname)}" aria-label="Lékař"><input class="inp" id="ogt" type="tel" placeholder="+420 …" value="${esc(W.gtel)}" aria-label="Telefon"></div>`;}
+      if(k==='priv')h+=`<h3 style="margin-top:14px">Soukromí a připomínky</h3><p class="exp">Nastav si, co má Luteo hlídat a co má zůstat schované.</p>
+        <div class="rows" style="margin-top:14px">${tog('opin','Zamknout PINem','po minutě v pozadí se aplikace zamkne',W.pin)}${tog('opl','Diskrétní texty','v kalendáři jen „Připomínka“, nikdo nepozná, o co jde',W.plain)}${tog('oin','Zobrazovat intimitu','srdíčka v kalendáři a v zápisu dne',W.intim)}${tog('oex','Připomínat kontrolu prsou',s.mode==='preg'?'jednou za měsíc':'jednou za cyklus, 5.–10. den',W.exam)}</div>`;
+      if(k==='end'){const ck=(t,v,ok)=>`<div class="onbck"><span class="${ok?'on':''}">${ok?'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':''}</span><span style="flex:1"><b>${t}</b><span class="tiny">${v}</span></span></div>`;
+        const P=s.mode==='preg',gn=gynNext();
+        const rows=[];
+        if(P)rows.push(ck('Těhotenství',s.preg&&s.preg.lmp?`od ${fFull(s.preg.lmp)}`:'nezadáno',!!(s.preg&&s.preg.lmp)));
+        else rows.push(ck('Cyklus',s.lastStart||!nowState().none?`${s.cycleLen} dní, menstruace ${s.periodLen} dní`:'zatím nezadáno',!!(s.lastStart||!nowState().none)));
+        if(!P)rows.push(ck('Antikoncepce',onb().seen.contra?(s.contra.type==='none'?'žádná':ctName(s.contra.type)+(isPill(s.contra.type)?`, ve ${s.contra.time}`:'')):'přeskočeno',!!onb().seen.contra));
+        rows.push(ck('Gynekolog',gn?(gn<=today()?'je čas se objednat':'další prohlídka kolem '+fFull(gn)):onb().seen.gyn?'datum neznámé':'přeskočeno',!!onb().seen.gyn));
+        rows.push(ck('Soukromí',onb().seen.priv?[s.plain?'diskrétní texty':'plné texty',W.pin?'PIN':'bez PINu'].join(', '):'přeskočeno',!!onb().seen.priv));
+        h+=`<div style="display:grid;place-items:center;margin-top:14px">${FL('ov').replace('class="fd"','width="60" height="60"')}</div><h3 style="text-align:center;margin-top:10px">Hotovo</h3><p class="exp" style="text-align:center">Všechno změníš kdykoli v Nastavení.</p>
+          <div class="card" style="margin-top:14px;padding:6px 16px">${rows.join('')}</div>
+          <button class="card onbanam" data-anam><span style="flex:1;text-align:left"><b>Moje anamnéza</b><span class="tiny">porody, operace, nemoci. Hodí se pro lékaře, vyplníš kdykoli</span></span>${IC.chev}</button>`;}
+      const last=k==='end',lbl=k==='hello'?'Pokračovat':last?(fresh?'Začít používat Luteo':'Hotovo'):'Další';
+      h+=`<button class="btn onbnext" data-next>${lbl}</button>`;
+      B.innerHTML=h;
+      const q=x=>B.querySelector(x),on=(x,ev,fn)=>{const el=q(x);if(el)el[ev]=fn;};
+      B.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{W.mode=b.dataset.mode;draw();});
+      B.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const id=b.dataset.st,d=+b.dataset.d;if(id==='cyc')W.cyc=Math.max(18,Math.min(50,W.cyc+d));else W.per=Math.max(1,Math.min(14,W.per+d));draw();});
+      on('#ol','onchange',e=>W.last=e.target.value);on('#olmp','onchange',e=>W.lmp=e.target.value);
+      B.querySelectorAll('[data-cg]').forEach(b=>b.onclick=()=>{const g=b.dataset.cg;W.ct=OSUB[g]?OSUB[g][0][0]:g;draw();});
+      B.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{W.ct=b.dataset.ct;draw();});
+      on('#octime','onchange',e=>W.ctime=e.target.value||'21:00');on('#ocst','onchange',e=>W.cstart=e.target.value);
+      on('#ogl','onchange',e=>{W.glast=e.target.value;if(W.glast)W.gunk=null;draw();});
+      B.querySelectorAll('[data-gu]').forEach(b=>b.onclick=()=>{W.gunk=b.dataset.gu;W.glast='';draw();});
+      on('#ogn','oninput',e=>W.gname=e.target.value.slice(0,80));on('#ogt','oninput',e=>W.gtel=e.target.value.slice(0,30));
+      on('#opin','onchange',e=>W.pin=e.target.checked);on('#opl','onchange',e=>W.plain=e.target.checked);on('#oin','onchange',e=>W.intim=e.target.checked);on('#oex','onchange',e=>W.exam=e.target.checked);
+      on('[data-back]','onclick',()=>go(-1));
+      on('[data-skip]','onclick',()=>go(1));
+      on('[data-anam]','onclick',()=>{fin();view='set';setPage='anam';setPrev=null;render();});
+      on('[data-next]','onclick',()=>{
+        if(k==='cycle'&&!W.last)return toast('Vyber datum, nebo dej „Teď ne“.');
+        if(k==='preg'&&!W.lmp)return toast('Vyber datum.');
+        if(k!=='hello'&&k!=='end')apply(k);
+        if(last){const wantPin=W.pin&&!s.pin,dropPin=!W.pin&&s.pin&&done.has('priv');if(dropPin)s.pin=null;O.done=fresh?true:O.done;fin();render();if(wantPin&&done.has('priv'))setTimeout(setPin,250);return;}
+        go(1);});
+    };
+    draw();
+  },false);
+}
 
 /* ── KALENDÁŘ ─────────────────────────────────────── */
 function renderCal(){
@@ -1302,10 +1430,10 @@ function renderPregToday(){
   if(nc&&!nc.running&&nc.dd>=0&&nc.dd<=7&&S.settings.gyn.remind)h+=`<div class="banner" role="status"><b>${nc.dd===0&&nc.date?'Dnes máš kontrolu':'Hele, už se to blíží'}</b><span style="font-size:14px;line-height:1.45">${nc.date?`${nc.title} ${inDays(nc.dd)} (${fShort(nc.date)}).`:`${nc.title} – ${nc.a}.–${nc.b}. týden začíná ${inDays(nc.dd)}. Máš objednáno?`}</span><div class="brow"><button class="bbtn w" data-chk-done="${nc.id}">${nc.date&&nc.dd===0?'Hotovo':'Hotovo'}</button><button class="bbtn" data-chk-set="${nc.id}">${nc.date?'Změnit termín':'Objednáno na…'}</button>${doc.phone?`<a class="bbtn" href="tel:${esc(doc.phone.replace(/[^+0-9]/g,''))}">Zavolat</a>`:''}</div></div>`;
   else if(nc)h+=`<button class="card pad gyn" data-tab="stats" style="text-align:left"><span class="ico">${IC.steth}</span><span style="flex:1"><span class="tiny" style="display:block">Další kontrola</span><b style="font-size:15px;font-weight:600">${nc.title}</b><span class="tiny" style="display:block">${nc.date?fFull(nc.date):nc.running?`${nc.a}.–${nc.b}. týden · do ${fShort(nc.to)}`:`${nc.a}.–${nc.b}. týden · od ${fShort(nc.from)}`}</span></span>${IC.chev}</button>`;
   const e=S.days[t]||{};
-  h+=`${logBtn(e,true)}
+  h+=`${logBtn(e,true)}${onbCard()}
     ${e.flow?`<p class="tiny" style="text-align:center;line-height:1.5;margin:0 8px">Při krvácení v těhotenství je dobré se poradit se svým lékařem.</p>`:''}${examCard(t)}</div>${MEAD()}`;
   V.innerHTML=h;
-  V.querySelectorAll('[data-logall]').forEach(b=>b.onclick=()=>openLog(t));bindExamCard(V,t);
+  V.querySelectorAll('[data-logall]').forEach(b=>b.onclick=()=>openLog(t));bindExamCard(V,t);bindOnbCard(V);
   V.querySelectorAll('[data-chk-done]').forEach(b=>b.onclick=()=>setChk(b.dataset.chkDone,{done:true}));
   V.querySelectorAll('[data-chk-set]').forEach(b=>b.onclick=()=>openChk(b.dataset.chkSet));
   V.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{view=b.dataset.tab;render();});
@@ -1565,7 +1693,7 @@ function render(){
 applyTheme();document.querySelector('#lock .fl').src=IMG_M;$('lockLogo').src=IMG_L;
 drawKp();
 render();
-if(!initPartner()&&S.settings.pin)showLock('unlock');
+if(!initPartner()){if(S.settings.pin)showLock('unlock');else if(onbFresh())setTimeout(()=>openOnb(),350);}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
