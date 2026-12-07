@@ -319,10 +319,13 @@ const addMonths=(k,m)=>{const d=pK(k);const day=d.getDate();d.setDate(1);d.setMo
 /* ── výpočty cyklu ────────────────────────────────── */
 const flowOf=k=>(S.days[k]&&S.days[k].flow)||0;
 function starts(){ // začátky menstruací ze záznamů + ručně zadaný začátek
-  const ks=Object.keys(S.days).filter(k=>flowOf(k)>0).sort(),st=[];
-  for(const k of ks){if(!st.length||diff(st[st.length-1],k)>9&&!(flowOf(addD(k,-1))>0||flowOf(addD(k,-2))>0))st.push(k);}
-  const ls=S.settings.lastStart;
-  if(ls&&!st.some(s=>Math.abs(diff(s,ls))<10))st.push(ls);
+  // krvácení během těhotenství (špinění, konec těhotenství) není menstruace; po těhotenství začíná nový cyklus
+  const se=S.settings,pr=se.preg,pa=pr&&pr.lmp?addD(pr.lmp,1):null,pe=se.mode==='preg'?'9999-12-31':se.afterPreg||null,ap=se.afterPreg;
+  const inPreg=k=>pa&&pe&&k>=pa&&k<pe;
+  const ks=Object.keys(S.days).filter(k=>flowOf(k)>0&&!inPreg(k)).sort(),st=[];
+  for(const k of ks){const prev=st[st.length-1];if(!st.length||ap&&k>=ap&&prev<ap||diff(prev,k)>9&&!(flowOf(addD(k,-1))>0&&!inPreg(addD(k,-1))||flowOf(addD(k,-2))>0&&!inPreg(addD(k,-2))))st.push(k);}
+  const ls=se.lastStart;
+  if(ls&&!st.some(s=>Math.abs(diff(s,ls))<10&&(!ap||(s>=ap)===(ls>=ap))))st.push(ls);
   return st.sort();
 }
 function runLen(start){let n=0;while(flowOf(addD(start,n))>0&&n<15)n++;return n;}
