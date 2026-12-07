@@ -36,7 +36,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer}
 h1,h2,h3,p{margin:0}
 #app{position:absolute;inset:0;display:flex;flex-direction:column}
-.view{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;position:relative;padding-bottom:24px;display:flex;flex-direction:column}
+.view{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;position:relative;padding-bottom:24px;display:flex;flex-direction:column}
 .view[hidden]{display:none}
 .view>*{flex-shrink:0}
 .view[hidden]{display:none}
@@ -99,6 +99,7 @@ h1,h2,h3,p{margin:0}
 .d.sel{outline:2px solid var(--acc);outline-offset:2px}
 .d .x{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:13px;height:12px;line-height:0}
 .d .x svg{width:13px;height:12px;overflow:visible}
+.hi{display:inline-flex;width:14px;height:13px;flex:none}.hi svg{width:14px;height:13px;overflow:visible}
 .hrt{fill:#D62F4B;stroke:var(--card);stroke-width:1.6;paint-order:stroke}
 .lk{fill:var(--ink);stroke:var(--card);stroke-width:1;paint-order:stroke}
 .d .n{position:absolute;top:3px;right:5px;width:5px;height:5px;border-radius:3px;background:var(--ink3)}
@@ -112,10 +113,10 @@ h1,h2,h3,p{margin:0}
 .btn.ghost{background:var(--soft);color:var(--ink)}
 .btn.red{background:var(--soft);color:var(--per)}
 /* sheet */
-.scrim{position:fixed;inset:0;background:rgba(58,34,41,.35);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
-.sheet{background:var(--bg);width:100%;max-width:560px;max-height:94vh;overflow-y:auto;border-radius:26px 26px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom,0px));animation:up .22s cubic-bezier(.2,.8,.2,1);position:relative}
+.scrim{position:fixed;inset:0;overflow:hidden;touch-action:none;background:rgba(58,34,41,.35);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:94vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;border-radius:26px 26px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom,0px));animation:up .22s cubic-bezier(.2,.8,.2,1);position:relative}
 .sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--chip);margin:0 auto 12px}
-.sheet h3{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.sheet h3{font-size:22px;font-weight:700;letter-spacing:-.02em;padding-right:48px}
 .sheet .sub{font-size:13px;color:var(--ink2);margin-top:2px}
 @keyframes up{from{transform:translateY(40px);opacity:.6}}
 @keyframes fade{from{opacity:0}}
@@ -131,7 +132,10 @@ h1,h2,h3,p{margin:0}
 .seg button{flex:1;white-space:nowrap;height:34px;border-radius:10px;font-size:12.5px;font-weight:500;color:var(--ink2);padding:0 10px}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(58,34,41,.12)}
 .box{background:var(--card);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
-.inp{height:44px;border:1px solid var(--chip);border-radius:14px;padding:0 12px;background:var(--card);width:100%;font-size:15px}
+.inp{height:44px;border:1px solid var(--chip);border-radius:14px;padding:0 12px;background:var(--card);width:100%;max-width:100%;min-width:0;font-size:16px;display:block;-webkit-appearance:none;appearance:none}
+input[type=date].inp,input[type=time].inp{line-height:42px;text-align:left}
+input,select,textarea{font-size:16px}
+label,.box>*,.row>*{min-width:0}
 textarea.inp{height:76px;padding:10px 12px;resize:none}
 /* toggle */
 .tg{position:relative;flex:none;width:46px;height:28px}
@@ -383,14 +387,15 @@ const SPRIG=()=>flowerOn()?`<img class="sprig" src="${IMG_S}" alt="">`:'';
 let view='today',cy,cm,sel=null;
 {const n=new Date();cy=n.getFullYear();cm=n.getMonth();}
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600);}
-function sheet(html,bind){
-  const sc=document.createElement('div');sc.className='scrim';sc.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+function sheet(html,bind,noX){
+  const sc=document.createElement('div');sc.className='scrim';sc.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${noX?'':`<button class="rb sx" aria-label="Zavřít" style="position:absolute;top:14px;right:14px;background:var(--card);width:40px;height:40px;z-index:2">${IC.close}</button>`}${html}</div>`;
   document.body.appendChild(sc);
   const close=()=>{sc.remove();render();};
   sc.addEventListener('click',e=>{if(e.target===sc)close();});
+  const sx=sc.querySelector('.sx');if(sx)sx.onclick=close;
   bind(sc.querySelector('.sheet'),close);return close;
 }
-function confirmUI(title,text,ok='Smazat'){return new Promise(res=>{sheet(`<h3>${title}</h3><p class="sub" style="margin-top:8px;line-height:1.5">${text}</p><div style="display:flex;gap:8px;margin-top:20px"><button class="btn ghost" data-n>Zrušit</button><button class="btn" data-y>${ok}</button></div>`,(s,c)=>{s.querySelector('[data-n]').onclick=()=>{c();res(false);};s.querySelector('[data-y]').onclick=()=>{c();res(true);};});});}
+function confirmUI(title,text,ok='Smazat'){return new Promise(res=>{sheet(`<h3>${title}</h3><p class="sub" style="margin-top:8px;line-height:1.5">${text}</p><div style="display:flex;gap:8px;margin-top:20px"><button class="btn ghost" data-n>Zrušit</button><button class="btn" data-y>${ok}</button></div>`,(s,c)=>{s.querySelector('[data-n]').onclick=()=>{c();res(false);};s.querySelector('[data-y]').onclick=()=>{c();res(true);};},true);});}
 function download(name,data,type){const b=data instanceof Blob?data:new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
 async function shareFile(name,text,type){
   const f=new File([text],name,{type});
@@ -511,7 +516,7 @@ function openLog(k,focus){
       <p class="lbl" id="lg-mood">Nálada</p><div class="chips">${MOOD.map(x=>`<button class="pill ${e.mood===x?'on':''}" data-mood="${x}" aria-pressed="${e.mood===x}">${x}</button>`).join('')}</div>
       <p class="lbl" id="lg-sex">Intimita</p><div class="box">
         <label style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:14px;font-weight:500">Sex</span><span class="tg"><input type="checkbox" id="sx" ${e.sex?'checked':''}><span></span></span></label>
-        ${e.sex?`<div class="seg">${['Chráněný','Nechráněný'].map(x=>`<button class="${(e.prot||'Chráněný')===x?'on':''}" data-prot="${x}" style="display:flex;align-items:center;justify-content:center;gap:6px"><span style="width:15px;height:14px;display:inline-flex">${HEART(x==='Chráněný')}</span>${x}</button>`).join('')}</div>`:''}
+        ${e.sex?`<div class="seg">${['Chráněný','Nechráněný'].map(x=>`<button class="${(e.prot||'Chráněný')===x?'on':''}" data-prot="${x}" style="display:flex;align-items:center;justify-content:center;gap:6px"><span class="hi">${HEART(x==='Chráněný')}</span>${x}</button>`).join('')}</div>`:''}
         <div class="seg">${['Nízké','Střední','Vysoké'].map(x=>`<button class="${e.libido===x?'on':''}" data-lib="${x}">${x==='Nízké'?'Libido nízké':x}</button>`).join('')}</div></div>
       <div style="display:grid;grid-template-columns:120px 1fr;gap:8px;margin-top:4px">
         <label><span class="lbl" style="display:block">Teplota</span><input class="inp" id="tp" inputmode="decimal" placeholder="36,6" value="${e.temp?String(e.temp).replace('.',','):''}"></label>
@@ -536,7 +541,7 @@ function openLog(k,focus){
   sheet(`<div style="display:flex;align-items:flex-start;justify-content:space-between"><div><h3>${fLong(k)}</h3><p class="sub">${k===t?'Dnes':k<t?'Zpětný zápis':'Budoucí den'}${N.M&&N.M.last&&k>=N.M.last?` · den ${diff(N.M.last,k)+1}`:''}</p></div><button class="rb" data-x aria-label="Zavřít" style="background:var(--card)">${IC.close}</button></div><div id="lgBody"></div><button class="btn" style="margin-top:18px" data-x>Hotovo</button>`,(s,close)=>{
     draw(s);s.querySelectorAll('[data-x]').forEach(b=>b.onclick=close);
     if(focus){const f=s.querySelector('#lg-'+focus);if(f)setTimeout(()=>f.scrollIntoView({block:'start',behavior:'smooth'}),60);}
-  });
+  },true);
 }
 
 /* ── KALENDÁŘ ─────────────────────────────────────── */
@@ -561,7 +566,7 @@ function renderCal(){
     (e.sym||[]).forEach(x=>tags.push(`<span class="tag">${x}</span>`));
     if(e.mood)tags.push(`<span class="tag">Nálada: ${e.mood.toLowerCase()}</span>`);
     if(e.libido)tags.push(`<span class="tag">Libido: ${e.libido.toLowerCase()}</span>`);
-    if(e.sex)tags.push(`<span class="tag a" style="display:inline-flex;align-items:center;gap:6px"><span style="width:14px;height:13px;display:inline-flex">${HEART(e.prot!=='Nechráněný')}</span>${e.prot==='Nechráněný'?'Nechráněný sex':'Chráněný sex'}</span>`);
+    if(e.sex)tags.push(`<span class="tag a" style="display:inline-flex;align-items:center;gap:6px"><span class="hi">${HEART(e.prot!=='Nechráněný')}</span>${e.prot==='Nechráněný'?'Nechráněný sex':'Chráněný sex'}</span>`);
     if(e.temp)tags.push(`<span class="tag">${String(e.temp).replace('.',',')} °C</span>`);
     const st=inf.per?'menstruace':inf.ov?'ovulace':inf.pred?'očekávaná menstruace':inf.fert?'plodný den':'';
     det=`<div class="card pad" style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
@@ -574,7 +579,7 @@ function renderCal(){
     <div style="display:flex;gap:8px"><button class="rb" data-m="-1" aria-label="Předchozí měsíc">${IC.prev}</button><button class="rb" data-m="1" aria-label="Další měsíc">${IC.next}</button></div></div>
     <div class="wrap" style="margin-top:16px"><div class="card cal"><div class="dow"><span>Po</span><span>Út</span><span>St</span><span>Čt</span><span>Pá</span><span>So</span><span>Ne</span></div>
     <div class="days" id="days">${cells}</div>
-    <div class="leg2"><span><i style="background:var(--per)"></i>Menstruace</span><span><i style="border:1.5px dashed var(--per)"></i>Očekávaná</span>${S.settings.showFertile?'<span><i style="background:var(--fert)"></i>Plodné dny</span><span><i style="border:2px solid var(--acc2)"></i>Ovulace</span>':''}${S.settings.showIntim?`<span style="gap:4px"><span style="width:14px;height:13px;display:inline-flex">${HEART(false)}</span>Nechráněný</span><span style="gap:4px"><span style="width:14px;height:13px;display:inline-flex">${HEART(true)}</span>Chráněný</span>`:''}</div></div>${det}</div>${MEAD()}`;
+    <div class="leg2"><span><i style="background:var(--per)"></i>Menstruace</span><span><i style="border:1.5px dashed var(--per)"></i>Očekávaná</span>${S.settings.showFertile?'<span><i style="background:var(--fert)"></i>Plodné dny</span><span><i style="border:2px solid var(--acc2)"></i>Ovulace</span>':''}${S.settings.showIntim?`<span style="gap:5px"><span class="hi">${HEART(false)}</span>Nechráněný sex</span><span style="gap:5px"><span class="hi">${HEART(true)}</span>Chráněný sex</span>`:''}</div></div>${det}</div>${MEAD()}`;
   V.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>shiftM(+b.dataset.m));
   V.querySelector('[data-mp]').onclick=()=>{const n=new Date();cy=n.getFullYear();cm=n.getMonth();sel=today();render();};
   V.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k.slice(0,7)!==`${cy}-${pad(cm+1)}`){const d=pK(k);cy=d.getFullYear();cm=d.getMonth();}sel=sel===k?null:k;render();});
@@ -705,7 +710,7 @@ function summaryData(opt){
     if(A.cytd||A.cytr)anl.push(['Cytologie',[A.cytd?fFull(A.cytd):'',A.cytr].filter(Boolean).join(' – ')]);
     if(A.hpv)anl.push(['Očkování HPV',A.hpv]);if(A.brd)anl.push(['Vyšetření prsů',fFull(A.brd)]);
     if(A.alg)anl.push(['Alergie',A.alg]);if(A.meds)anl.push(['Léky',A.meds]);if(A.chron)anl.push(['Onemocnění',A.chron]);
-    if(A.blood)anl.push(['Krevní skupina',A.blood]);if(A.height)anl.push(['Výška',A.height+' cm']);if(A.smoke)anl.push(['Kouření',A.smoke]);
+    if(A.blood)anl.push(['Krevní skupina',A.blood]);if(A.height)anl.push(['Výška',A.height+' cm']);if(A.smoke)anl.push(['Kouření',A.smoke+(A.smoke==='ano'&&A.cigs?`, ${A.cigs} cig./den`:'')]);
     if(A.fam)anl.push(['RA – ca prsu/ovarií',A.fam+(A.famn?' – '+A.famn:'')]);
   }
   let html=`<h1>Souhrn cyklu</h1><p class="m">Vytvořeno ${fFull(t)} v aplikaci Luteo</p>${anl.length?`<h2>Anamnéza</h2><table>${anl.map(([a,b])=>`<tr><th>${a}</th><td>${esc(b)}</td></tr>`).join('')}</table>`:''}<h2>Přehled</h2><table>${lines.map(([a,b])=>`<tr><th>${a}</th><td>${esc(b)}</td></tr>`).join('')}</table>
@@ -851,7 +856,7 @@ function initPartner(){
 function tgRow(id,label,on,hint=''){return `<label class="row"><span class="t"><b>${label}</b>${hint?`<span>${hint}</span>`:''}</span><span class="tg"><input type="checkbox" id="${id}" ${on?'checked':''}><span></span></span></label>`;}
 function stRow(key,label,val,hint=''){return `<div class="row"><span class="t"><b>${label}</b>${hint?`<span>${hint}</span>`:''}</span><span class="stp"><button data-st="${key}" data-d="-1" aria-label="Ubrat">−</button><b>${val} dní</b><button data-st="${key}" data-d="1" aria-label="Přidat">+</button></span></div>`;}
 function dateRow(id,label,val,hint='',ph='Zadat'){return `<div class="row"><span class="t"><b>${label}</b>${hint?`<span>${hint}</span>`:''}</span><span class="datebtn">${val?fFull(val):ph}<input type="date" id="${id}" value="${val||''}" aria-label="${label}"></span></div>`;}
-let setPage=null;
+let setPage=null,setPrev=null;
 const CT=[['none','Nic'],['pill','Kombinovaná tableta'],['mini','Progestinová tableta'],['ring','Vaginální kroužek'],['patch','Náplast'],['iudh','Hormonální tělísko'],['iudc','Měděné tělísko'],['impl','Implantát'],['inj','Injekce'],['cond','Kondom'],['other','Jiná']];
 const ctName=k=>(CT.find(x=>x[0]===k)||['','–'])[1];
 const isPill=k=>k==='pill'||k==='mini';
@@ -885,10 +890,10 @@ function renderSet(){
       <div class="rows" style="margin-top:12px">${keys.map(k=>`<button class="row" data-p="${k}"><span style="width:36px;height:36px;border-radius:11px;background:var(--soft);display:grid;place-items:center;flex:none;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24" style="width:19px;height:19px">${SI2[k]}</svg></span><span class="t" style="flex:1"><b>${SETP[k]}</b><span>${esc(sum[k])}</span></span>${IC.chev}</button>`).join('')}</div>
       <p class="tiny" style="text-align:center;margin:22px 0 6px;line-height:1.5">Luteo ukládá všechno jen v&nbsp;tomto telefonu.<br>Předpovědi jsou orientační a&nbsp;nejsou antikoncepce.</p></div>${MEAD()}`;
     $('modeb').onclick=()=>openMode();
-    V.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{setPage=b.dataset.p;renderSet();V.scrollTop=0;});
+    V.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{setPage=b.dataset.p;setPrev=null;renderSet();V.scrollTop=0;});
     return;
   }
-  let h=`<div class="hdr" style="justify-content:flex-start"><button class="rb" id="sback" aria-label="Zpět do nastavení">${IC.prev}</button><div><small>Nastavení</small><h1>${SETP[setPage]}</h1></div></div><div class="wrap" style="margin-top:6px">`;
+  let h=`<div class="hdr" style="justify-content:flex-start"><button class="rb" id="sback" aria-label="Zpět">${IC.prev}</button><div><small>${setPrev?SETP[setPrev]:'Nastavení'}</small><h1>${SETP[setPage]}</h1></div></div><div class="wrap" style="margin-top:6px">`;
   if(setPage==='cycle')h+=`<p class="sec-t">Délky</p><div class="rows">
     ${dateRow('lsd','Poslední menstruace začala',M.last||s.lastStart,'od tohoto dne se počítá cyklus')}
     ${stRow('cycleLen','Délka cyklu',s.cycleLen,s.learn&&M.cyc!==s.cycleLen?`podle záznamů teď ${M.cyc} dní`:'')}
@@ -914,7 +919,9 @@ function renderSet(){
     <button class="row" id="cics"><span class="t"><b>Přidat do kalendáře telefonu</b><span>${isPill(c.type)?'každý den v nastavený čas':c.type==='ring'?'vyjmutí a nový kroužek':'výměny náplasti a pauza'}</span></span>${IC.chev}</button></div>`:''}`;}
   if(setPage==='remind')h+=`<div class="rows" style="margin-top:12px">${tgRow('plain','Diskrétní texty',s.plain,'v kalendáři telefonu jen „Připomínka“')}</div>
     ${!PG?`<div class="rows" style="margin-top:12px"><button class="row" id="pics" ${M.last?'':'disabled style="opacity:.45"'}><span class="t"><b>Menstruace do kalendáře</b><span>další 3 menstruace, upozornění 2 dny předem</span></span>${IC.chev}</button></div>`:''}
-    <p class="tiny" style="margin:10px 8px 0;line-height:1.5">Připomínky kontroly u gynekologa a antikoncepce najdeš v jejich částech.</p>`;
+    <p class="sec-t">Jak to uvidíš v kalendáři telefonu</p><div class="card pad" style="display:flex;flex-direction:column;gap:10px;font-size:13.5px">
+      ${[['Menstruace','Připomínka','Očekávaná menstruace · upozornění „Menstruace za 2 dny“'],['Gynekolog','Připomínka – lékař','Kontrola u gynekologa · s adresou ordinace a jménem lékaře'],['Antikoncepce','Připomínka','Tableta / Vyjmout kroužek / Vyměnit náplast'],['Těhotenství','Připomínka – lékař','Název kontroly, např. Kombinovaný screening'],['U partnera','Připomínka – (tvé jméno)','u partnera vždy diskrétní']].map(([k,d,n])=>`<div style="display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:baseline"><span class="tiny" style="font-weight:600">${k}</span><span><b style="font-weight:600;${s.plain?'':'opacity:.45'}">${d}</b><span class="tiny" style="display:block;margin-top:2px;${s.plain?'opacity:.6':''}">${s.plain?'místo: ':''}${n}</span></span></div>`).join('')}
+      <p class="tiny" style="line-height:1.5">${s.plain?'Teď máš zapnuté diskrétní texty: na zamčené obrazovce nikdo nepozná, o co jde.':'Teď se ukazují celé texty. Diskrétní verze je vyšedlá.'} Upozornění se do kalendáře přidají, až ťukneš na „Přidat do kalendáře“ v příslušné části.</p></div>`;
   if(setPage==='share')h+=`<div class="rows" style="margin-top:12px">
     <button class="row" id="sumb"><span class="t"><b>Souhrn pro gynekologa</b><span>anamnéza, cykly, příznaky a poznámky k vytištění</span></span>${IC.chev}</button>
     <button class="row" id="parb"><span class="t"><b>Sdílet s partnerem</b><span>jen to, co sama vybereš</span></span>${IC.chev}</button></div>`;
@@ -942,11 +949,11 @@ function renderSet(){
       <label style="display:block;margin-top:12px"><span class="tiny" style="font-weight:600">Jiné onemocnění</span><input class="inp" data-at="gdxo" style="margin-top:4px" value="${esc(A.gdxo||'')}"></label>
       <label style="display:block;margin-top:10px"><span class="tiny" style="font-weight:600">Operace (např. konizace, laparoskopie)</span><input class="inp" data-at="ops" style="margin-top:4px" value="${esc(A.ops||'')}"></label></div>
     <p class="sec-t">Prevence</p><div class="rows">${dateRow('cytd','Poslední cytologie',A.cytd,'')}${txtRow('cytr','Výsledek cytologie',A.cytr,'např. negativní')}${segRow('hpv','Očkování proti HPV',['ano','ne','nevím'],A.hpv)}${dateRow('brd','Vyšetření prsů',A.brd,'sono nebo mamografie')}</div>
-    <p class="sec-t">Celkový stav</p><div class="rows">${txtRow('alg','Alergie',A.alg,'např. penicilin')}${txtRow('meds','Léky',A.meds,'pravidelně užívané')}${txtRow('chron','Onemocnění',A.chron,'např. astma, štítná žláza')}${txtRow('blood','Krevní skupina',A.blood,'např. A Rh+')}${txtRow('height','Výška (cm)',A.height,'','text','numeric')}${segRow('smoke','Kouření',['ne','ano','dříve'],A.smoke)}</div>
+    <p class="sec-t">Celkový stav</p><div class="rows">${txtRow('alg','Alergie',A.alg,'např. penicilin')}${txtRow('meds','Léky',A.meds,'pravidelně užívané')}${txtRow('chron','Onemocnění',A.chron,'např. astma, štítná žláza')}${txtRow('blood','Krevní skupina',A.blood,'např. A Rh+')}${txtRow('height','Výška (cm)',A.height,'','text','numeric')}${segRow('smoke','Kouření',['ne','ano','dříve'],A.smoke)}${A.smoke==='ano'?txtRow('cigs','Kolik cigaret denně',A.cigs,'např. 5','text','numeric'):''}</div>
     <p class="sec-t">Rodinná anamnéza</p><div class="rows">${segRow('fam','Rakovina prsu nebo vaječníků v rodině',['ne','ano','nevím'],A.fam)}${txtRow('famn','Poznámka',A.famn,'kdo, v kolika letech')}</div>`;}
   h+=`</div>${MEAD()}`;
   V.innerHTML=h;
-  $('sback').onclick=()=>{setPage=null;renderSet();V.scrollTop=0;};
+  $('sback').onclick=()=>{setPage=setPrev||null;setPrev=null;renderSet();V.scrollTop=0;};
   const on=(id,ev,fn)=>{const el=$(id);if(el)el[ev]=fn;};
   V.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st,lim={cycleLen:[18,50],periodLen:[1,12],luteal:[8,18]}[k];s[k]=Math.max(lim[0],Math.min(lim[1],s[k]+ +b.dataset.d));save();renderSet();});
   on('lsd','onchange',e=>{if(!e.target.value)return;if(e.target.value>today())return toast('Datum nemůže být v budoucnu.');s.lastStart=e.target.value;save();renderSet();});
@@ -978,11 +985,11 @@ function renderSet(){
   // anamnéza
   if(setPage==='anam'){const A=an();
     V.querySelectorAll('[data-at]').forEach(i=>{if(['cname','csince'].includes(i.dataset.at))return;i.onchange=()=>{const v=i.value.trim().slice(0,200);if(v)A[i.dataset.at]=v;else delete A[i.dataset.at];save();};});
-    V.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{const k=b.dataset.an;A[k]=A[k]===b.dataset.o?null:b.dataset.o;save();V.querySelectorAll(`[data-an="${k}"]`).forEach(x=>x.classList.toggle('on',x.dataset.o===A[k]));});
+    V.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{const k=b.dataset.an;A[k]=A[k]===b.dataset.o?null:b.dataset.o;save();if(k==='smoke'){const y=V.scrollTop;renderSet();V.scrollTop=y;return;}V.querySelectorAll(`[data-an="${k}"]`).forEach(x=>x.classList.toggle('on',x.dataset.o===A[k]));});
     V.querySelectorAll('[data-gdx]').forEach(b=>b.onclick=()=>{const k=b.dataset.gdx;if(A.gdx[k])delete A.gdx[k];else A.gdx[k]=true;save();b.classList.toggle('on',!!A.gdx[k]);b.setAttribute('aria-pressed',!!A.gdx[k]);});
     on('cytd','onchange',e=>{A.cytd=e.target.value||null;save();renderSet();});
     on('brd','onchange',e=>{A.brd=e.target.value||null;save();renderSet();});
-    V.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{setPage=b.dataset.goto;renderSet();V.scrollTop=0;});
+    V.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{setPrev=setPage;setPage=b.dataset.goto;renderSet();V.scrollTop=0;});
     V.querySelector('[data-pgadd]').onclick=()=>openPregHist(null);
     V.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>openPregHist(+b.dataset.pg));
   }
@@ -1002,8 +1009,10 @@ function openPregHist(i){
 
 function doBackup(){S.settings.lastBackup=today();S.settings.backupSnooze=null;save();shareFile(`Luteo-zaloha-${today()}.json`,JSON.stringify(S),'application/json');render();}
 const mq=matchMedia('(prefers-color-scheme: dark)');
-function applyTheme(){const th=S.settings.theme==='auto'?(mq.matches?'dark':'light'):S.settings.theme;document.documentElement.dataset.theme=th;document.documentElement.dataset.mode=S.settings.mode==='preg'?'preg':'cycle';document.querySelector('meta[name=theme-color]').content=S.settings.mode==='preg'?(th==='dark'?'#1C150F':'#FCF3E8'):(th==='dark'?'#1D1418':'#F8EFEF');}
+function syncBar(){const bg=getComputedStyle(document.body).backgroundColor||'#F8EFEF';document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.remove());const m=document.createElement('meta');m.name='theme-color';m.content=bg;document.head.appendChild(m);document.documentElement.style.backgroundColor=bg;}
+function applyTheme(){const th=S.settings.theme==='auto'?(mq.matches?'dark':'light'):S.settings.theme;document.documentElement.dataset.theme=th;document.documentElement.dataset.mode=S.settings.mode==='preg'?'preg':'cycle';syncBar();requestAnimationFrame(syncBar);setTimeout(syncBar,300);}
 mq.addEventListener&&mq.addEventListener('change',()=>{if(S.settings.theme==='auto')applyTheme();});
+window.addEventListener('pageshow',()=>applyTheme());
 /* ── TĚHOTENSTVÍ ─────────────────────────────────
    Orientační údaje; přesné termíny určuje lékař. */
 function STAGE(kind,sz){
@@ -1294,11 +1303,11 @@ function showLock(mode){pinMode=mode;pinBuf='';drawPins();$('lockMsg').textConte
   $('lock').hidden=false;}
 function setPin(){showLock('set1');}
 let hiddenAt=0;
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(S.settings.pin&&Date.now()-hiddenAt>60000&&hiddenAt)showLock('unlock');});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyTheme();}if(document.hidden)hiddenAt=Date.now();else if(S.settings.pin&&Date.now()-hiddenAt>60000&&hiddenAt)showLock('unlock');});
 document.addEventListener('keydown',e=>{if($('lock').hidden)return;if(/^[0-9]$/.test(e.key))pinKey(e.key);if(e.key==='Backspace')pinKey('del');});
 
 /* ── navigace ─────────────────────────────────────── */
-document.querySelectorAll('.tab[data-v]').forEach(b=>b.onclick=()=>{if(b.dataset.v==='set')setPage=null;view=b.dataset.v;if(view==='cal'&&!sel)sel=today();render();$('v-'+view).scrollTop=0;});
+document.querySelectorAll('.tab[data-v]').forEach(b=>b.onclick=()=>{if(b.dataset.v==='set'){setPage=null;setPrev=null;}view=b.dataset.v;if(view==='cal'&&!sel)sel=today();render();$('v-'+view).scrollTop=0;});
 const TABI={cal:['Kalendář','<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>','Týdny','<path d="M12 21v-8"/><path d="M12 13c-3.5 0-6-2.5-6-6 3.5 0 6 2.5 6 6zM12 13c3.5 0 6-2.5 6-6-3.5 0-6 2.5-6 6z"/>'],stats:['Přehled','<path d="M5 20V11M12 20V5M19 20v-6"/>','Kontroly','<path d="M6 3.5v5a4 4 0 0 0 8 0v-5"/><path d="M10 12.5v2a4.5 4.5 0 0 0 9 0v-2"/><circle cx="19" cy="10.5" r="2"/>']};
 function render(){
   const pg=isPreg();
